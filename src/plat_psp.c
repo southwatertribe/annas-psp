@@ -17,6 +17,10 @@ int  sctrlKernelExitVSH(struct SceKernelLoadExecVSHParam *param);
 void sctrlSESetUmdFile(char *file);
 void sctrlSESetBootConfFileIndex(int index);
 void sctrlSESetDiscType(int type);
+/* ARK-4 ArkCtrl: ARK's runtime config, read when the XMB would start (layout from ARK-4 systemctrl_ark.h) */
+typedef struct { u32 magic; char arkpath[108]; char exploit_id[12]; char launcher[20]; unsigned char exec_mode, recovery; } ARKConfig;
+void *sctrlArkGetConfig(void *conf);
+void sctrlArkSetConfig(void *conf);
 
 #define PSN_DRIVER 0
 #define ISO_DRIVER 3
@@ -112,6 +116,12 @@ void plat_launch(const char *path, GameKind kind) {
 }
 
 void plat_exit_xmb(void) {
+    /* In launcher mode ARK restarts VBOOT.PBP instead of the XMB, so clear the launcher for this session.
+       SETTINGS.TXT is untouched: the next power-on boots Lantern again. Oversized buffer in case ARK's struct grew. */
+    static union { ARKConfig c; char pad[1024]; } ark;
+    sctrlArkGetConfig(&ark);
+    ark.c.launcher[0] = 0;
+    sctrlArkSetConfig(&ark);
     sctrlSESetUmdFile("");
     sctrlSESetBootConfFileIndex(MODE_UMD);
     sctrlKernelExitVSH(NULL);

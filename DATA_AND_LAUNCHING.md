@@ -99,8 +99,10 @@ running on her PSP.
 Because ARK is in launcher mode, when she quits the game ARK starts `VBOOT.PBP` again instead of the XMB. The `resume`
 line in `save.txt` then puts her back on the shelf instead of the boot animation.
 
-**The classic menu** (`plat_exit_xmb`) clears any mounted ISO and calls `sctrlKernelExitVSH`, which ends the launcher
-and starts the normal XMB for this session.
+**The classic menu** (`plat_exit_xmb`) clears any mounted ISO, clears the `launcher` field of ARK's runtime config
+(`sctrlArkGetConfig`/`sctrlArkSetConfig`; without this ARK restarts `VBOOT.PBP` instead of the XMB) and calls
+`sctrlKernelExitVSH`, which starts the normal XMB for this session. `SETTINGS.TXT` is untouched, so the next power-on
+boots Lantern again.
 
 **Sleep** calls `scePowerRequestSuspend`, the same as flicking the power switch down.
 
