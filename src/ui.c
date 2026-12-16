@@ -20,7 +20,7 @@ static const HomeItem HOME[6] = {
     {"02", "Music", "音", "", TEAL, 0, SC_LEAVING},
     {"03", "Photographs", "写", "", MUS, 1, SC_PHOTOS},
     {"04", "Letters", "文", "", ROSE, 1, SC_LETTERS},
-    {"05", "Closet", "衣", "", INK, 0, SC_CLOSET},
+    {"05", "Toffee's Closet", "衣", "", INK, 0, SC_CLOSET},
     {"06", NULL, "？", "", LINE, 0, SC_HOME},
 };
 
