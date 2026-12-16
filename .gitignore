@@ -1,0 +1,11 @@
+*.o
+*.elf
+*.prx
+PARAM.SFO
+EBOOT.PBP
+lantern
+dist/
+shots/
+ms0/
+.DS_Store
+*.tgz

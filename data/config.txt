@@ -1,0 +1,5 @@
+# Lantern Market settings. Lines starting with # are ignored.
+name Anna
+# When her game exists, point to it and pick the day line 06 unlocks:
+# her_game ms0:/PSP/GAME/ANNA/EBOOT.PBP
+# her_game_unlock 2027-02-14

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Market launcher prototype</title>
+<meta name="claude:search" content="A clickable prototype of a custom handheld game console launcher, drawn at 480 by 272 pixels in a quiet magazine style with a paper lantern, striped awning and a dachshund battery meter. Drive it with the arrow keys or on-screen buttons to visit the home menu, game shelf, music, photos, letters, a dress-up closet and a hidden back room.">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1c1b22;--washi:#f3ede1;--tom:#e4472f;--mus:#f2b632;--teal:#2a8c82;--rose:#f2a7b5;--grey:#8c8579;--line:#cfc7b8;--sub:#45414a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--washi);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.dot{font-family:'DotGothic16',sans-serif;font-weight:400}
+h1{font-size:44px;line-height:1.05;margin:0}
+h2{font-size:20px;margin:0 0 8px}
+header{max-width:1320px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-end;justify-content:space-between}
+header>div{display:flex;flex-direction:column;gap:10px}
+header p{margin:0;max-width:640px;color:var(--sub)}
+main{max-width:1320px;margin:0 auto;padding:12px 20px 40px;display:flex;flex-direction:column;gap:28px}
+main>div:first-child{max-width:1120px;width:100%;margin:0 auto}
+.psp{background:var(--ink);border-radius:56px;padding:22px 26px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px 22px;align-items:center}
+.side{display:flex;flex-direction:column;align-items:center;gap:18px}
+#view{position:relative;aspect-ratio:480/272;overflow:hidden;background:#000;border:3px solid #000;border-radius:4px;cursor:pointer}
+#scr{position:absolute;left:0;top:0;width:480px;height:272px;transform-origin:0 0;overflow:hidden;font-family:'DotGothic16',sans-serif;color:var(--ink);background:var(--washi);user-select:none}
+.bottom{grid-column:1/-1;display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+@media(max-width:760px){.psp{grid-template-columns:1fr 1fr;border-radius:32px;padding:16px}#view{grid-column:1/-1;order:-1}}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
+.face{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
+.b{width:44px;height:44px;border:0;border-radius:50%;background:#2c2a33;color:var(--washi);font:20px/1 'DotGothic16',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.b.sq{border-radius:8px}
+.b.pill{width:auto;height:30px;border-radius:15px;padding:0 14px;font-size:12px;letter-spacing:.1em}
+.b.sh{width:96px;height:30px;border-radius:10px;font-size:13px}
+.b:active,.b.hit{background:#45414a}
+.b:focus-visible{outline:2px solid var(--mus);outline-offset:2px}
+aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px 28px}
+aside section{border-top:2px solid var(--ink);padding-top:12px}
+aside p,aside li{font-size:15px;color:#33303a}
+aside ul{margin:0;padding-left:18px}
+aside ol{margin:0;padding-left:20px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:14px}
+.keys kbd{font:13px 'DotGothic16',sans-serif;background:#e6dfd1;border-radius:4px;padding:1px 6px;justify-self:start}
+.map{display:flex;flex-wrap:wrap;gap:6px}
+.map button{font:14px 'DotGothic16',sans-serif;border:1px solid var(--ink);background:transparent;border-radius:16px;padding:0 12px;min-height:34px;cursor:pointer;color:var(--ink)}
+.map button:hover,.map button:focus-visible{background:var(--ink);color:var(--washi)}
+.knob{display:flex;align-items:center;gap:10px;font-size:15px;margin:6px 0;flex-wrap:wrap}
+.knob input[type=text],.knob select{font:16px Inter,sans-serif;padding:6px 8px;border:1px solid var(--ink);border-radius:6px;background:#fbf8f2}
+.knob input[type=range]{flex:1;accent-color:var(--tom)}
+.knob input[type=checkbox]{width:20px;height:20px;accent-color:var(--tom)}
+.note{font-size:13px;color:var(--grey);margin:8px 0 0}
+/* in-screen */
+.a{position:absolute}
+.t8{font-size:8px}
+.row{display:flex;align-items:center;gap:10px;height:22px}
+.tab{display:block;width:4px;height:12px;flex:none}
+.seal{width:16px;height:16px;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.panel{left:300px;top:0;width:180px;height:272px;background:var(--ink);overflow:hidden;color:var(--washi)}
+.noren{left:0;top:0;width:100%;height:30px;display:flex;gap:3px;transform-origin:top;animation:sway 5s ease-in-out infinite}
+.noren i{flex:1;background:repeating-linear-gradient(90deg,var(--tom) 0 10px,var(--washi) 10px 20px)}
+.glow{animation:glow 4s ease-in-out infinite}
+.stamp{animation:stamp .3s steps(3) both}
+.inkin{animation:inkin .35s ease-out both}
+.shake{animation:shake .4s steps(5)}
+.wag{transform-origin:14px 10px;animation:wag .3s steps(2) infinite}
+.walk{animation:walk 3.2s steps(24) both}
+.spin{animation:spin 3s linear infinite}
+.slide{animation:slide .28s steps(4) both}
+.rise{animation:rise .35s steps(5) both}
+.iris{animation:iris .6s steps(6) both}
+.bar{display:inline-block;width:3px;background:var(--teal);animation:bar .6s ease-in-out infinite}
+.flake{width:2px;height:2px;background:var(--washi);opacity:.7;animation:snow linear infinite}
+.fade{animation:fadein .8s ease-out both}
+@keyframes glow{0%,100%{opacity:.88}50%{opacity:1}}
+@keyframes sway{0%,100%{transform:skewX(0)}50%{transform:skewX(-3deg)}}
+@keyframes stamp{0%{transform:scale(1.6);opacity:0}50%{transform:scale(.92);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes inkin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+@keyframes wag{0%,100%{transform:rotate(0)}50%{transform:rotate(-28deg)}}
+@keyframes walk{from{transform:translateX(-140px)}to{transform:translateX(500px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slide{from{transform:translateX(100%)}to{transform:none}}
+@keyframes rise{from{transform:translateY(100%)}to{transform:none}}
+@keyframes iris{from{clip-path:circle(0 at 390px 100px)}to{clip-path:circle(560px at 390px 100px)}}
+@keyframes bar{0%,100%{height:3px}50%{height:12px}}
+@keyframes snow{from{transform:translateY(-10px)}to{transform:translateY(280px)}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Her launcher, clickable</h1>
+    <p>The screen she sees when she switches the PSP on. Everything below runs at the real 480×272 size, scaled up. Click the screen, then drive it with the arrow keys or the buttons on the handheld.</p>
+  </div>
+  <p class="dot" style="color:var(--tom)">Lantern Market · draft 2</p>
+</header>
+<main>
+  <div>
+    <div class="psp">
+      <div class="side">
+        <button class="b sh" data-b="L" aria-label="L shoulder">L</button>
+        <div class="pad">
+          <span></span><button class="b sq" data-b="up" aria-label="Up">▲</button><span></span>
+          <button class="b sq" data-b="left" aria-label="Left">◀</button><span></span><button class="b sq" data-b="right" aria-label="Right">▶</button>
+          <span></span><button class="b sq" data-b="down" aria-label="Down">▼</button><span></span>
+        </div>
+      </div>
+      <div id="view" tabindex="0" aria-label="Launcher screen"><div id="scr"></div></div>
+      <div class="side">
+        <button class="b sh" data-b="R" aria-label="R shoulder">R</button>
+        <div class="face">
+          <span></span><button class="b" data-b="tri" aria-label="Triangle" style="color:var(--teal)">△</button><span></span>
+          <button class="b" data-b="sq" aria-label="Square" style="color:var(--mus)">□</button><span></span><button class="b" data-b="o" aria-label="Circle" style="color:var(--tom)">○</button>
+          <span></span><button class="b" data-b="x" aria-label="Cross" style="color:var(--rose)">×</button><span></span>
+        </div>
+      </div>
+      <div class="bottom">
+        <button class="b pill" data-b="select">SELECT</button>
+        <button class="b pill" data-b="start">START</button>
+      </div>
+    </div>
+    <p class="note">Shown at the PSP's own resolution. Fonts, covers and photos here are stand-ins: on the PSP the type is baked into a bitmap sheet and each game shows its own cover art.</p>
+  </div>
+
+  <aside>
+    <section>
+      <h2>Keys</h2>
+      <div class="keys">
+        <kbd>← ↑ → ↓</kbd><span>D-pad</span>
+        <kbd>K</kbd><span>○ circle</span>
+        <kbd>J</kbd><span>× cross</span>
+        <kbd>I</kbd><span>△ triangle</span>
+        <kbd>U</kbd><span>□ square</span>
+        <kbd>Q / E</kbd><span>L / R shoulder</span>
+        <kbd>Space</kbd><span>START, opens the back room</span>
+        <kbd>Shift</kbd><span>SELECT</span>
+      </div>
+    </section>
+    <section>
+      <h2>Screen map</h2>
+      <div class="map" id="map"></div>
+      <p class="note">Home is a magazine contents page. Each line opens its own room; × always walks you back one step; START opens the back room from anywhere.</p>
+    </section>
+    <section>
+      <h2>Try the surprises</h2>
+      <ul>
+        <li>Slide the battery down. The dog gets shorter, and under 15% it naps.</li>
+        <li>Plug it in and the tail wags.</li>
+        <li>Press SELECT on the home page.</li>
+        <li>Dress the dog in the Closet. The battery dog wears the look you save.</li>
+        <li>Line 06 and the last shelf slot are locked: her game.</li>
+      </ul>
+      <div class="knob"><label for="batt">Battery</label><input type="range" id="batt" min="1" max="100" value="82"><span id="battv" class="dot">82%</span></div>
+      <div class="knob"><input type="checkbox" id="chg"><label for="chg">Charging</label></div>
+      <div class="knob"><label for="nm">Her name</label><input type="text" id="nm" value="Anna" maxlength="14"></div>
+      <div class="knob"><label for="cf">Open with</label><select id="cf"><option value="o">○ circle (× goes back)</option><option value="x">× cross (○ goes back)</option></select></div>
+      <div class="knob"><input type="checkbox" id="snd" checked><label for="snd">Sound (koto plucks)</label></div>
+    </section>
+    <section>
+      <h2>Your calls</h2>
+      <ol>
+        <li>Decided: ○ opens, × goes back.</li>
+        <li>Decided: Music opens the PSP's own menu for now; our own player comes later.</li>
+        <li>Decided: the Closet stays.</li>
+        <li>What unlocks line 06: a date, a code, or finishing the letters?</li>
+      </ol>
+    </section>
+  </aside>
+</main>
+
+<script>
+{
+const C={ink:'#1c1b22',washi:'#f3ede1',tom:'#e4472f',mus:'#f2b632',teal:'#2a8c82',rose:'#f2a7b5',grey:'#8c8579',line:'#cfc7b8',sub:'#45414a'};
+const HOME=[
+  {n:'01',name:'Games',c:C.tom,k:'遊',to:'games'},
+  {n:'02',name:'Music',c:C.teal,k:'音',to:'music'},
+  {n:'03',name:'Photographs',c:C.mus,k:'写',to:'photos',dark:1},
+  {n:'04',name:'Letters',c:C.rose,k:'文',to:'letters',dark:1},
+  {n:'05',name:'Closet',c:C.ink,k:'衣',to:'closet'},
+  {n:'06',lock:1,c:C.line,k:'？'}
+];
+const TABS=['All','PSP','Classics','Homebrew'];
+const GAMES=[
+  {t:'Patapon',k:'PSP',c:C.tom,m:'rhythm · played 2 days ago'},
+  {t:'LocoRoco',k:'PSP',c:C.mus,m:'platformer · played last week'},
+  {t:'Persona 3 Portable',k:'PSP',c:C.teal,m:'RPG · 41 hours in'},
+  {t:'Lumines',k:'PSP',c:C.rose,m:'puzzle · new'},
+  {t:'Monster Hunter Freedom Unite',k:'PSP',c:C.ink,m:'action · played in May'},
+  {t:'Spyro the Dragon',k:'Classics',c:C.teal,m:'PS1 classic · new'},
+  {t:'Harvest Moon: Back to Nature',k:'Classics',c:C.mus,m:'PS1 classic · day 12'},
+  {t:'Cave Story',k:'Homebrew',c:C.rose,m:'homebrew · new'},
+  {t:'',k:'',lock:1,m:'made for you · not yet'}
+];
+const TAPES=[{t:'Sunday laundry',n:12},{t:'Night bus home',n:9},{t:'Kitchen dancing',n:15},{t:'Rain on the window',n:8},{t:'Songs from our trip',n:11}];
+const PHOTOS=[
+  {cap:'Ferry, June',s:C.rose,h:C.teal,u:C.mus},{cap:'The noodle place',s:C.mus,h:C.tom,u:C.washi},
+  {cap:'Her first snow',s:C.line,h:C.washi,u:C.grey},{cap:'Market Sunday',s:C.teal,h:C.mus,u:C.rose},
+  {cap:'Long walk',s:C.mus,h:C.teal,u:C.tom},{cap:'Museum steps',s:C.washi,h:C.grey,u:C.tom},
+  {cap:'Picnic',s:C.teal,h:C.rose,u:C.washi},{cap:'Night lanterns',s:C.ink,h:C.sub,u:C.tom}
+];
+const LETTERS=[
+  {t:"Open when you can't sleep",d:'any night'},
+  {t:'Open on a rainy day',d:'whenever it rains'},
+  {t:'Our first date, remembered',d:'read anytime'},
+  {t:'Open on your birthday',d:'opens on her birthday',lock:1}
+];
+const SCARVES=[C.mus,C.tom,C.teal,C.rose,C.washi];
+const HATS=['none','beret','bow','straw hat'];
+const MAP=[['Switch on','boot'],['Home','home'],['Games','games'],['Music','music'],['Photographs','photos'],['Letters','letters'],['Closet','closet'],['Locked 06','locked'],['Back room','back']];
+
+const S={screen:'off',last:'',home:0,game:0,tab:0,tape:0,playing:-1,photo:0,photoOpen:false,letter:0,letterOpen:false,crow:0,scarf:0,hat:0,look:{scarf:0,hat:0},saved:0,back:null,backI:0,batt:82,chg:false,sound:true,confirm:'o',name:'Anna',fav:{},msg:null,walk:0,launch:null,shake:-1};
+const scr=document.getElementById('scr'), view=document.getElementById('view');
+let timers=[];
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- sound ---------- */
+let ac=null;
+function au(){if(!S.sound)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function tone(f,t=0,d=.5,v=.12,type='triangle',f2){const a=au();if(!a)return;const o=a.createOscillator(),g=a.createGain(),n=a.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d*.6);else o.frequency.exponentialRampToValueAtTime(f*.985,n+d);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(v,n+.008);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(a.destination);o.start(n);o.stop(n+d+.02)}
+const SCALE=[293.7,311.1,392,440,466.2,587.3,622.3,784];
+const sfx={
+  move:i=>tone(SCALE[(i||0)%SCALE.length],0,.45,.09),
+  open:()=>{tone(1174.7,0,1.2,.06,'sine');tone(1568,.07,1.2,.05,'sine');tone(2349,.14,1.4,.035,'sine')},
+  back:()=>{const a=au();if(!a)return;const len=a.sampleRate*.14,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)*.25;const s=a.createBufferSource(),f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;s.buffer=b;s.connect(f).connect(a.destination);s.start()},
+  no:()=>{tone(196,0,.25,.1);tone(185,.12,.3,.1)},
+  yip:(t=0)=>tone(900,t,.16,.07,'sine',1500),
+  stamp:()=>tone(110,0,.18,.2,'sine',60),
+  boot:()=>{tone(587.3,.4,1.4,.1);tone(784,.8,1.4,.1);tone(1174.7,1.2,2,.09);sfx.yip(1.9)}
+};
+
+/* ---------- pieces ---------- */
+const stripe=()=>`<div class="a" style="left:0;top:0;width:300px;height:4px;display:flex"><i style="flex:3;background:${C.tom}"></i><i style="flex:1;background:${C.mus}"></i><i style="flex:1;background:${C.teal}"></i></div>`;
+const noren=()=>`<div class="a noren"><i></i><i></i><i></i></div>`;
+const label=t=>`<span class="a t8" style="left:18px;top:14px;letter-spacing:.2em;color:${C.grey}">${t}</span>`;
+const okG=()=>S.confirm==='o'?'○':'×', bkG=()=>S.confirm==='o'?'×':'○';
+const hint=t=>`<span class="a t8" style="left:18px;bottom:6px;color:${C.sub};letter-spacing:.08em">${t}</span>`;
+const flakes=()=>Array.from({length:9},(_,i)=>`<i class="a flake" style="left:${12+i*19}px;top:0;animation-duration:${6+(i*7)%5}s;animation-delay:-${(i*13)%7}s"></i>`).join('');
+
+function dog({len=84,scarf=C.mus,hat=0,sleep=false,wag=false,body=C.ink}={}){
+  const ex=12+len,hx=ex+3,w=hx+18,y=sleep?5:0;
+  const hats=['',
+    `<ellipse cx="${hx}" cy="1.5" rx="7.5" ry="2.6" fill="${C.tom}"></ellipse><rect x="${hx-.5}" y="-2" width="1.6" height="2.4" fill="${C.tom}"></rect>`,
+    `<path d="M${hx-7} -2 L${hx-2} 1.5 L${hx-7} 5Z M${hx+3} -2 L${hx-2} 1.5 L${hx+3} 5Z" fill="${C.rose}"></path><circle cx="${hx-2}" cy="1.5" r="1.4" fill="${C.tom}"></circle>`,
+    `<ellipse cx="${hx}" cy="2" rx="11" ry="2.2" fill="${C.mus}"></ellipse><rect x="${hx-5.5}" y="-4" width="11" height="6" rx="2.5" fill="${C.mus}"></rect><rect x="${hx-5.5}" y="0" width="11" height="1.6" fill="${C.tom}"></rect>`][hat]||'';
+  const legs=sleep?'':`<rect x="16" y="17" width="3" height="7" fill="${body}"></rect><rect x="24" y="17" width="3" height="6" fill="${body}"></rect><rect x="${ex-14}" y="17" width="3" height="7" fill="${body}"></rect><rect x="${ex-7}" y="17" width="3" height="6" fill="${body}"></rect>`;
+  const eye=sleep?`<rect x="${hx}" y="6" width="3" height="1" fill="${C.washi}"></rect>`:`<circle cx="${hx+2}" cy="6" r="1.2" fill="${C.washi}"></circle>`;
+  return `<svg viewBox="0 -8 ${w} 34" width="${w}" height="34" aria-hidden="true" style="display:block;overflow:visible"><g transform="translate(0 ${y})">
+    <path class="${wag?'wag':''}" d="M14 10 Q8 4 4 6" fill="none" stroke="${body}" stroke-width="2"></path>
+    <rect x="12" y="8" width="${len}" height="10" rx="5" fill="${body}"></rect>${legs}
+    <circle cx="${hx}" cy="8" r="7" fill="${body}"></circle><ellipse cx="${hx+9}" cy="11" rx="7" ry="3.5" fill="${body}"></ellipse>
+    <ellipse cx="${hx-3}" cy="11" rx="2.5" ry="4.5" fill="#3d3944"></ellipse>
+    <path d="M${ex-8} 6 Q${ex-2} 14 ${hx+1} 6" fill="none" stroke="${scarf}" stroke-width="3"></path>${eye}${hats}
+    ${sleep?`<text x="${hx+8}" y="0" font-size="7" fill="${C.grey}" font-family="DotGothic16">z</text>`:''}</g></svg>`;
+}
+function battDog(){
+  const len=Math.round(30+54*S.batt/100), sleep=S.batt<15&&!S.chg;
+  return `<div class="a" style="left:14px;top:214px">${dog({len,scarf:SCARVES[S.look.scarf],hat:S.look.hat,sleep,wag:S.chg})}</div>
+  <span class="a t8" style="left:${14+len+40}px;top:229px;color:${C.grey}">${S.batt}%${S.chg?' · charging':sleep?' · napping':''}</span>`;
+}
+function kanji(n){const d=['','一','二','三','四','五','六','七','八','九','十'];if(n<=10)return d[n];if(n<20)return '十'+d[n-10];return d[Math.floor(n/10)]+'十'+d[n%10]}
+function lantern(){
+  const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0');
+  const W=['SUNDAY · 日曜日','MONDAY · 月曜日','TUESDAY · 火曜日','WEDNESDAY · 水曜日','THURSDAY · 木曜日','FRIDAY · 金曜日','SATURDAY · 土曜日'][now.getDay()];
+  return `<div class="a panel">${flakes()}${noren()}
+    <div class="a glow" style="left:32px;top:56px;width:116px;height:116px;border-radius:50%;background:${C.tom}"></div>
+    <span class="a" style="left:82px;top:70px;writing-mode:vertical-rl;font-size:16px;letter-spacing:.15em">${kanji(now.getMonth()+1)}月${kanji(now.getDate())}日</span>
+    <span class="a" id="clock" style="left:18px;bottom:30px;font-size:32px;line-height:1">${hh}:${mm}</span>
+    <span class="a t8" style="left:18px;bottom:16px;color:${C.mus};letter-spacing:.2em">${W}</span></div>`;
+}
+function bubble(){if(!S.msg)return '';const m=S.msg;return `<div class="a inkin" style="left:${m.x}px;top:${m.y}px;background:${C.ink};color:${C.washi};padding:5px 8px;font-size:8px;line-height:1.5;max-width:170px;z-index:5">${m.t}</div>`}
+function say(t,x,y,ms=1800){S.msg={t,x,y};render();later(()=>{S.msg=null;render()},ms)}
+
+/* ---------- screens ---------- */
+function home(){
+  const h=new Date().getHours();
+  const greet=h<5?'Still up,':h<12?'Good morning,':h<17?'Good afternoon,':h<22?'Good evening,':'Still up,';
+  const rows=HOME.map((it,i)=>{const sel=i===S.home;
+    return `<div class="row ${S.shake===i?'shake':''}" style="border-bottom:1px solid ${sel?C.ink:C.line}">
+      <i class="tab" style="background:${it.c}"></i>
+      <span class="t8" style="width:12px;color:${sel&&!it.lock?it.c:C.grey}">${it.n}</span>
+      <span style="flex:1;font-size:${sel?16:12}px;color:${sel&&!it.lock?(it.dark?C.ink:it.c):C.ink}">${it.lock?`<span style="color:${C.grey};letter-spacing:.3em">・・・</span>`:it.name}</span>
+      ${it.lock?`<span class="t8" style="color:${C.grey}">coming soon</span>`:''}
+      ${sel?`<span class="seal stamp" style="background:${it.lock?C.grey:it.c};color:${it.dark?C.ink:C.washi}">${it.k}</span>`:''}</div>`}).join('');
+  return `${stripe()}${label('NO.01 · WINTER ISSUE')}
+    <span class="a" style="left:18px;top:30px;font-size:16px;line-height:1.25">${greet}<br><span style="color:${C.tom}">${esc(S.name)}</span></span>
+    <div class="a" style="left:18px;top:82px;width:262px;display:flex;flex-direction:column">${rows}</div>
+    ${S.walk?`<div class="a walk" style="left:0;top:214px">${dog({len:60,scarf:SCARVES[S.look.scarf],hat:S.look.hat,wag:true})}</div>`:battDog()}
+    ${hint(`${okG()} open · ${bkG()} back · START back room`)}${lantern()}`;
+}
+function games(){
+  const list=GAMES.filter(g=>S.tab===0||g.k===TABS[S.tab]);
+  S.game=Math.min(S.game,list.length-1);
+  const off=Math.max(0,Math.min(S.game-3,list.length-8));
+  const g=list[S.game];
+  const tabs=TABS.map((t,i)=>`<span style="color:${i===S.tab?C.tom:C.grey};${i===S.tab?`border-bottom:1px solid ${C.tom}`:''}">${t}</span>`).join('');
+  const rows=list.slice(off,off+8).map((x,j)=>{const i=j+off,sel=i===S.game;
+    return `<div class="row ${S.shake===i?'shake':''}" style="border-bottom:1px solid ${sel?C.ink:C.line}">
+      <i class="tab" style="background:${x.lock?C.line:sel?C.tom:'transparent'}"></i>
+      <span class="t8" style="width:12px;color:${C.grey}">${String(i+1).padStart(2,'0')}</span>
+      <span style="flex:1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${sel&&!x.lock?C.tom:C.ink}">${x.lock?`<span style="color:${C.grey};letter-spacing:.3em">・・・</span>`:esc(x.t)}</span>
+      ${S.fav[x.t]?`<span class="seal" style="width:10px;height:10px;font-size:6px;background:${C.rose}">好</span>`:''}</div>`}).join('');
+  const cover=g.lock
+    ?`<div class="a ${S.shake===S.game?'shake':''}" style="left:40px;top:44px;width:100px;height:100px;border:1px dashed ${C.grey};display:flex;align-items:center;justify-content:center;font-size:44px;color:${C.grey}">？</div>`
+    :`<div class="a stamp" style="left:40px;top:44px;width:100px;height:100px;background:${g.c};color:${g.c===C.ink?C.washi:g.c===C.mus||g.c===C.rose?C.ink:C.washi};display:flex;align-items:center;justify-content:center;font-size:44px;${g.c===C.ink?`outline:1px solid ${C.grey}`:''}">${esc(g.t[0])}</div>`;
+  return `${stripe()}${label('NO.01 · GAMES')}
+    <div class="a t8" style="left:18px;top:30px;width:262px;display:flex;gap:12px;font-size:12px;align-items:baseline">${tabs}<span class="t8" style="margin-left:auto;color:${C.grey}">L ◂ ▸ R</span></div>
+    <div class="a" style="left:18px;top:52px;width:262px;display:flex;flex-direction:column">${rows}</div>
+    ${hint(`${okG()} play · △ keep close · ${bkG()} home`)}
+    <div class="a panel">${noren()}${cover}
+      <span class="a" style="left:18px;top:156px;width:150px;font-size:12px;line-height:1.3">${g.lock?'For you, later':esc(g.t)}</span>
+      <span class="a t8" style="left:18px;top:190px;width:150px;color:${C.mus};letter-spacing:.08em;line-height:1.5">${esc(g.m)}</span>
+      ${S.fav[g.t]?`<span class="a seal stamp" style="left:132px;top:132px;width:22px;height:22px;font-size:12px;background:${C.rose};color:${C.ink}">好</span>`:''}
+    </div>${bubble()}${S.launch?launchFx():''}`;
+}
+function launchFx(){const g=S.launch;return `<div class="a iris" style="inset:0;background:${g.c===C.ink?C.tom:g.c};z-index:9"></div>
+  <span class="a seal" style="left:216px;top:112px;width:48px;height:48px;font-size:26px;background:${C.ink};color:${C.washi};z-index:10;animation:stamp .3s steps(3) .45s both">遊</span>
+  <span class="a t8" style="left:0;width:480px;top:172px;text-align:center;letter-spacing:.2em;z-index:10;color:${g.c===C.ink||g.c===C.teal||g.c===C.tom?C.washi:C.ink};animation:inkin .4s .7s both">STARTING ${esc(g.t.toUpperCase())}</span>`}
+function music(){
+  const rows=TAPES.map((x,i)=>{const sel=i===S.tape;return `<div class="row" style="border-bottom:1px solid ${sel?C.ink:C.line}">
+    <i class="tab" style="background:${sel?C.teal:'transparent'}"></i><span class="t8" style="width:12px;color:${C.grey}">${String(i+1).padStart(2,'0')}</span>
+    <span style="flex:1;font-size:12px;color:${sel?C.teal:C.ink}">${x.t}</span><span class="t8" style="color:${C.grey}">${S.playing===i?'playing':x.n+' songs'}</span></div>`}).join('');
+  const p=S.playing>=0;
+  return `${stripe()}${label('NO.02 · MUSIC · MIXTAPES')}
+    <div class="a" style="left:18px;top:34px;width:262px;display:flex;flex-direction:column">${rows}</div>
+    <span class="a t8" style="left:18px;top:160px;width:262px;color:${C.grey};line-height:1.6">Each mixtape is a folder of songs on the memory stick.</span>
+    ${hint(`${okG()} ${p&&S.playing===S.tape?'pause':'play'} · ${bkG()} home`)}
+    <div class="a panel">${noren()}
+      <div class="a ${p?'spin':''}" style="left:40px;top:50px;width:100px;height:100px;border-radius:50%;background:repeating-radial-gradient(circle,#2b2a31 0 2px,#16151a 2px 4px)">
+        <div class="a" style="left:34px;top:34px;width:32px;height:32px;border-radius:50%;background:${C.teal}"></div>
+        <div class="a" style="left:46px;top:20px;width:8px;height:8px;background:${C.mus}"></div></div>
+      <span class="a" style="left:18px;top:166px;width:150px;font-size:12px">${p?TAPES[S.playing].t:'Nothing playing'}</span>
+      <div class="a" style="left:18px;top:186px;height:14px;display:flex;gap:2px;align-items:flex-end">${p?Array.from({length:10},(_,i)=>`<i class="bar" style="animation-delay:-${(i*.17).toFixed(2)}s"></i>`).join(''):''}</div>
+    </div>`;
+}
+function scene(p,w,h){return `<div style="position:relative;width:${w}px;height:${h}px;background:${p.s};overflow:hidden">
+  <i class="a" style="left:${w*.62}px;top:${h*.18}px;width:${h*.28}px;height:${h*.28}px;border-radius:50%;background:${p.u}"></i>
+  <i class="a" style="left:-${w*.2}px;top:${h*.62}px;width:${w*.9}px;height:${h*.8}px;border-radius:50%;background:${p.h}"></i>
+  <i class="a" style="left:${w*.45}px;top:${h*.72}px;width:${w*.8}px;height:${h*.8}px;border-radius:50%;background:${p.h};filter:brightness(.85)"></i></div>`}
+function photos(){
+  if(S.photoOpen){const p=PHOTOS[S.photo];return `<div class="a" style="inset:0;background:${C.ink}"></div>
+    <div class="a inkin" style="left:84px;top:22px;padding:6px 6px 26px;background:${C.washi}">${scene(p,300,180)}
+      <span class="a" style="left:8px;bottom:6px;font-size:12px">${p.cap}</span><span class="a t8" style="right:8px;bottom:8px;color:${C.grey}">${S.photo+1} / ${PHOTOS.length}</span></div>
+    <span class="a t8" style="left:18px;bottom:6px;color:${C.line}">◀ ▶ turn · ${bkG()} back to the sheet</span>`}
+  const cells=PHOTOS.map((p,i)=>{const sel=i===S.photo;return `<div style="padding:3px;background:${sel?C.tom:C.washi};outline:1px solid ${sel?C.tom:C.line};${sel?'transform:translateY(-2px)':''}">${scene(p,102,62)}</div>`}).join('');
+  return `${stripe()}${label('NO.03 · PHOTOGRAPHS · CONTACT SHEET')}
+    <div class="a" style="left:18px;top:34px;width:444px;display:grid;grid-template-columns:repeat(4,108px);gap:10px 4px">${cells}</div>
+    <span class="a" style="left:18px;top:194px;font-size:12px">${PHOTOS[S.photo].cap}</span>
+    ${hint(`${okG()} look closer · ${bkG()} home`)}`;
+}
+function letters(){
+  if(S.letterOpen){const l=LETTERS[S.letter];return `<div class="a" style="inset:0;background:${C.ink}"></div>
+    <div class="a rise" style="left:70px;top:18px;width:340px;height:236px;background:${C.washi};padding:18px 22px">
+      <span class="t8" style="color:${C.grey};letter-spacing:.2em">${l.d.toUpperCase()}</span>
+      <p style="margin:6px 0 10px;font-size:16px;color:${C.tom}">${l.t}</p>
+      <p style="margin:0;font-size:12px;line-height:1.6">This is where Danny's letter goes: a short page in his own words, set in the same dotted type, with a small drawing at the end.</p>
+      <span class="a seal stamp" style="right:20px;bottom:18px;width:26px;height:26px;font-size:14px;background:${C.rose};color:${C.ink};animation-delay:.35s">愛</span>
+    </div><span class="a t8" style="left:18px;bottom:6px;color:${C.line}">${bkG()} fold it back</span>`}
+  const rows=LETTERS.map((l,i)=>{const sel=i===S.letter;return `<div class="${S.shake===i?'shake':''}" style="display:flex;align-items:center;gap:10px;height:34px;border-bottom:1px solid ${sel?C.ink:C.line}">
+    <svg width="22" height="15" viewBox="0 0 22 15" aria-hidden="true"><rect x=".5" y=".5" width="21" height="14" fill="${sel?C.washi:'#ebe4d6'}" stroke="${C.ink}"></rect><path d="M.5 .5 L11 8 L21.5 .5" fill="none" stroke="${C.ink}"></path><circle cx="11" cy="8" r="3" fill="${l.lock?C.grey:C.rose}"></circle></svg>
+    <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:12px;color:${sel?C.tom:C.ink}">${l.t}</span><span class="t8" style="color:${C.grey}">${l.d}</span></span></div>`}).join('');
+  return `${stripe()}${label('NO.04 · LETTERS')}
+    <div class="a" style="left:18px;top:32px;width:300px;display:flex;flex-direction:column">${rows}</div>
+    ${hint(`${okG()} open · ${bkG()} home`)}${bubble()}
+    <div class="a" style="left:350px;top:40px;width:100px;height:140px;background:${C.rose};opacity:.9"></div>
+    <span class="a" style="left:392px;top:56px;writing-mode:vertical-rl;font-size:16px;color:${C.ink};letter-spacing:.2em">手紙</span>`;
+}
+function closet(){
+  const row=(i,lab,val)=>`<div style="display:flex;align-items:center;gap:8px;height:26px;border-bottom:1px solid ${S.crow===i?C.ink:C.line}">
+    <i class="tab" style="background:${S.crow===i?C.tom:'transparent'}"></i><span style="width:44px;font-size:12px">${lab}</span>${val}</div>`;
+  const sw=SCARVES.map((c,i)=>`<i style="display:block;width:12px;height:12px;background:${c};outline:${i===S.scarf?`2px solid ${C.ink}`:`1px solid ${C.line}`};outline-offset:1px"></i>`).join('');
+  return `${stripe()}${label("NO.05 · CLOSET · TODAY'S LOOK")}
+    <div class="a" style="left:30px;top:52px;transform:scale(2.6);transform-origin:0 0">${dog({len:58,scarf:SCARVES[S.scarf],hat:S.hat,wag:true})}</div>
+    <div class="a" style="left:286px;top:40px;width:176px;display:flex;flex-direction:column">
+      ${row(0,'Scarf',`<span style="display:flex;gap:6px">${sw}</span>`)}
+      ${row(1,'Hat',`<span style="font-size:12px;color:${C.tom}">◀ ${HATS[S.hat]} ▶</span>`)}
+    </div>
+    <span class="a t8" style="left:290px;top:110px;width:170px;color:${C.grey};line-height:1.6">The look you save is what the little battery dog wears on the home page.</span>
+    ${S.saved?`<span class="a seal stamp" style="left:400px;top:150px;width:40px;height:40px;font-size:22px;background:${C.tom};color:${C.washi}">衣</span><span class="a t8 inkin" style="left:290px;top:164px;color:${C.tom}">Saved.</span>`:''}
+    ${hint(`◀ ▶ change · ${okG()} wear it · ${bkG()} home`)}`;
+}
+function backroom(){
+  const items=[['Classic menu','Wi-Fi, settings, the PSP music player'],['Sleep','the lantern dims'],['About this PSP','']];
+  const inner=S.back==='about'
+    ?`<span class="a inkin" style="left:18px;top:44px;width:176px;font-size:12px;line-height:1.5">Made by Danny<br>for <span style="color:${C.tom}">${esc(S.name)}</span>.</span>
+      <span class="a t8 inkin" style="left:18px;top:96px;width:176px;line-height:1.7;color:${C.line}">Winter 2026. Lantern Market, issue no.01. Everything here was drawn for you.</span>
+      <span class="a seal stamp" style="left:150px;top:200px;width:34px;height:34px;font-size:18px;background:${C.tom};color:${C.washi}">灯</span>
+      <span class="a t8" style="left:18px;bottom:8px;color:${C.line}">${bkG()} back</span>`
+    :`<span class="a" style="left:18px;top:40px;font-size:16px">Back room</span>
+      <div class="a" style="left:18px;top:66px;width:176px">${items.map(([t,s],i)=>`<div style="padding:5px 0;border-bottom:1px solid ${i===S.backI?C.washi:'#3d3944'}">
+        <div style="font-size:12px;color:${i===S.backI?C.mus:C.washi}">${t}</div>${s?`<div class="t8" style="color:${C.grey}">${s}</div>`:''}</div>`).join('')}</div>
+      <span class="a t8" style="left:18px;bottom:8px;color:${C.line}">${okG()} go · ${bkG()} or START close</span>`;
+  return `<div class="a" style="inset:0;background:rgba(28,27,34,.5);z-index:20"></div>
+    <div class="a slide" style="right:0;top:0;width:212px;height:272px;background:${C.ink};color:${C.washi};z-index:21;overflow:hidden">${noren()}${inner}</div>`;
+}
+function plain(bg,lines,sub){return `<div class="a" style="inset:0;background:${bg};color:${C.washi};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center">${lines}<span class="t8" style="color:${C.grey};letter-spacing:.1em;max-width:340px;line-height:1.7">${sub}</span></div>`}
+function boot(){return `<div class="a" style="inset:0;background:${C.ink}"></div>
+  <div class="a" style="left:0;top:0;width:480px;height:30px;display:flex;gap:3px;animation:rise .5s steps(4) .9s both reverse"><i style="flex:1;background:repeating-linear-gradient(90deg,${C.tom} 0 10px,${C.washi} 10px 20px)"></i><i style="flex:1;background:repeating-linear-gradient(90deg,${C.tom} 0 10px,${C.washi} 10px 20px)"></i><i style="flex:1;background:repeating-linear-gradient(90deg,${C.tom} 0 10px,${C.washi} 10px 20px)"></i></div>
+  <div class="a fade" style="left:190px;top:70px;width:100px;height:100px;border-radius:50%;background:${C.tom};animation-delay:.2s"></div>
+  <span class="a seal" style="left:220px;top:100px;width:40px;height:40px;font-size:24px;background:${C.washi};color:${C.ink};animation:stamp .3s steps(3) 1.4s both">灯</span>
+  <span class="a" style="left:0;width:480px;top:190px;text-align:center;font-size:12px;color:${C.washi};letter-spacing:.2em;animation:inkin .6s 1.9s both">for ${esc(S.name)}</span>
+  <div class="a" style="left:190px;top:214px;width:100px;height:3px;display:flex;animation:fadein .4s 2.2s both"><i style="flex:3;background:${C.tom}"></i><i style="flex:1;background:${C.mus}"></i><i style="flex:1;background:${C.teal}"></i></div>`}
+
+function render(){
+  let h='';
+  switch(S.screen){
+    case 'off':h=plain('#000',`<span style="font-size:12px;color:${C.grey}">The PSP is off.</span>`,'Click here or press any button to switch it on.');break;
+    case 'boot':h=boot();break;
+    case 'home':h=home();break;
+    case 'games':h=games();break;
+    case 'music':h=music();break;
+    case 'photos':h=photos();break;
+    case 'letters':h=letters();break;
+    case 'closet':h=closet();break;
+    case 'ingame':h=plain('#000',`<span style="font-size:12px">${esc(S.launch?S.launch.t:'')} is running.</span>`,`On the real PSP the game takes over here. Quitting it from the HOME menu lands her back on this shelf. Press ${bkG()} to come back.`);break;
+    case 'xmb':h=plain('#000',`<span style="font-size:12px">The classic PSP menu</span>`,`Wi-Fi, system settings and the built-in music player live here. Its own "back to launcher" item returns to the lantern. Press ${bkG()} to come back.`);break;
+    case 'xmbmusic':h=plain('#000',`<span style="font-size:12px">Off to the music player</span>`,`For now, Music hands over to the PSP's own menu with its music player. Its "back to launcher" item returns here. Press ${bkG()} to come back.`);break;
+    case 'sleep':h=plain('#000',`<span class="glow" style="width:10px;height:10px;border-radius:50%;background:${C.tom};display:block"></span>`,'Sleeping. Any button wakes it.');break;
+  }
+  if(S.screen!==S.last){h=`<div class="inkin" style="position:absolute;inset:0">${h}</div>`;S.last=S.screen}
+  else h=`<div style="position:absolute;inset:0">${h}</div>`;
+  if(S.back&&S.screen!=='boot'&&S.screen!=='off')h+=backroom();
+  scr.innerHTML=h;
+}
+
+/* ---------- input ---------- */
+function go(screen){clearT();S.msg=null;S.shake=-1;S.launch=null;S.back=null;S.screen=screen;
+  if(screen==='boot'){sfx.boot();later(()=>go('home'),3300)}
+  render()}
+function shakeAt(i){S.shake=i;sfx.no();render();later(()=>{S.shake=-1;render()},420)}
+const wrap=(i,n)=>(i+n)%n;
+
+function press(b){
+  if(b===S.confirm)b='ok';else if(b===(S.confirm==='o'?'x':'o'))b='back';
+  if(S.screen==='off'){go('boot');return}
+  if(S.screen==='boot'){go('home');return}
+  if(S.screen==='sleep'){sfx.open();go('home');return}
+  if(S.screen==='ingame'){if(b==='back'){sfx.back();go('games')}return}
+  if(S.screen==='xmbmusic'){if(b==='back'){sfx.back();go('home')}return}
+  if(S.screen==='xmb'){if(b==='back'){sfx.back();go('home')}return}
+  if(S.launch)return;
+  if(b==='start'){if(S.back){S.back=null;sfx.back()}else{S.back='menu';S.backI=0;sfx.open()}render();return}
+  if(S.back){
+    if(S.back==='about'){if(b==='back'){S.back='menu';sfx.back();render()}return}
+    if(b==='up'||b==='down'){S.backI=wrap(S.backI+(b==='up'?-1:1),3);sfx.move(S.backI+4);render()}
+    else if(b==='back'){S.back=null;sfx.back();render()}
+    else if(b==='ok'){sfx.open();if(S.backI===0)go('xmb');else if(S.backI===1)go('sleep');else{S.back='about';render()}}
+    return}
+  const f={home:hHome,games:hGames,music:hMusic,photos:hPhotos,letters:hLetters,closet:hCloset}[S.screen];
+  if(f)f(b);
+}
+function hHome(b){
+  if(b==='up'||b==='down'){S.home=wrap(S.home+(b==='up'?-1:1),HOME.length);sfx.move(S.home);render()}
+  else if(b==='ok'){const it=HOME[S.home];if(it.lock){shakeAt(S.home);say('Not yet. A little longer.',150,214)}else if(it.to==='music'){sfx.open();go('xmbmusic')}else{sfx.open();sfx.stamp();go(it.to)}}
+  else if(b==='select'&&!S.walk){S.walk=1;sfx.yip();sfx.yip(.25);render();later(()=>{S.walk=0;render()},3300)}
+}
+function hGames(b){
+  const list=GAMES.filter(g=>S.tab===0||g.k===TABS[S.tab]);
+  if(b==='up'||b==='down'){S.game=wrap(S.game+(b==='up'?-1:1),list.length);sfx.move(S.game);render()}
+  else if(b==='L'||b==='R'||b==='left'||b==='right'){S.tab=wrap(S.tab+(b==='L'||b==='left'?-1:1),TABS.length);S.game=0;sfx.move(S.tab+2);render()}
+  else if(b==='tri'){const g=list[S.game];if(!g.lock){S.fav[g.t]=!S.fav[g.t];sfx.stamp();render()}}
+  else if(b==='back'){sfx.back();go('home')}
+  else if(b==='ok'){const g=list[S.game];if(g.lock){shakeAt(S.game);say('This one is still being made.',140,150)}else{S.launch=g;sfx.open();later(sfx.stamp,450);render();later(()=>{const l=S.launch;S.screen='ingame';S.launch=l;render()},1900)}}
+}
+function hMusic(b){
+  if(b==='up'||b==='down'){S.tape=wrap(S.tape+(b==='up'?-1:1),TAPES.length);sfx.move(S.tape);render()}
+  else if(b==='ok'){S.playing=S.playing===S.tape?-1:S.tape;sfx.open();render()}
+  else if(b==='back'){sfx.back();go('home')}
+}
+function hPhotos(b){
+  const n=PHOTOS.length;
+  if(S.photoOpen){
+    if(b==='left'||b==='right'||b==='L'||b==='R'){S.photo=wrap(S.photo+(b==='left'||b==='L'?-1:1),n);sfx.move(S.photo);S.last='';render()}
+    else if(b==='back'){S.photoOpen=false;sfx.back();S.last='';render()}
+    return}
+  if(b==='left'||b==='right'){S.photo=wrap(S.photo+(b==='left'?-1:1),n);sfx.move(S.photo);render()}
+  else if(b==='up'||b==='down'){S.photo=(S.photo+4)%n;sfx.move(S.photo);render()}
+  else if(b==='ok'){S.photoOpen=true;sfx.open();S.last='';render()}
+  else if(b==='back'){sfx.back();go('home')}
+}
+function hLetters(b){
+  if(S.letterOpen){if(b==='back'){S.letterOpen=false;sfx.back();S.last='';render()}return}
+  if(b==='up'||b==='down'){S.letter=wrap(S.letter+(b==='up'?-1:1),LETTERS.length);sfx.move(S.letter);render()}
+  else if(b==='ok'){if(LETTERS[S.letter].lock){shakeAt(S.letter);say('Sealed until her birthday.',150,170)}else{S.letterOpen=true;sfx.open();S.last='';render()}}
+  else if(b==='back'){sfx.back();go('home')}
+}
+function hCloset(b){
+  if(b==='up'||b==='down'){S.crow=wrap(S.crow+1,2);sfx.move(S.crow);render()}
+  else if(b==='left'||b==='right'){const d=b==='left'?-1:1;if(S.crow===0)S.scarf=wrap(S.scarf+d,SCARVES.length);else S.hat=wrap(S.hat+d,HATS.length);S.saved=0;sfx.move(S.scarf+S.hat);render()}
+  else if(b==='ok'){S.look={scarf:S.scarf,hat:S.hat};S.saved=1;sfx.stamp();sfx.yip(.2);render()}
+  else if(b==='back'){S.saved=0;sfx.back();go('home')}
+}
+
+/* jump from the screen map */
+function jump(k){clearT();S.back=null;S.msg=null;S.launch=null;S.photoOpen=false;S.letterOpen=false;
+  if(k==='boot'){S.screen='off';go('boot');return}
+  if(k==='locked'){go('home');S.home=5;render();return}
+  if(k==='back'){if(['off','boot','sleep','xmb','xmbmusic','ingame'].includes(S.screen))go('home');S.back='menu';S.backI=0;sfx.open();render();return}
+  go(k)}
+
+document.getElementById('map').innerHTML=MAP.map(([t,k])=>`<button type="button" data-j="${k}">${t}</button>`).join('');
+document.getElementById('map').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.j;if(k){jump(k);view.focus()}});
+document.querySelectorAll('[data-b]').forEach(el=>el.addEventListener('click',()=>{press(el.dataset.b);el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),120)}));
+view.addEventListener('click',()=>{view.focus();if(S.screen==='off')press('o')});
+const KEY={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',k:'o',K:'o',Enter:'o',j:'x',J:'x',Backspace:'x',i:'tri',I:'tri',u:'sq',U:'sq',q:'L',Q:'L',e:'R',E:'R',' ':'start',Shift:'select'};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  const b=KEY[e.key];if(!b||e.repeat&&!['up','down','left','right'].includes(b))return;
+  e.preventDefault();press(b);
+  const el=document.querySelector(`[data-b="${b}"]`);if(el){el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),120)}
+});
+const bat=document.getElementById('batt'),bv=document.getElementById('battv');
+bat.addEventListener('input',()=>{S.batt=+bat.value;bv.textContent=S.batt+'%';render()});
+document.getElementById('chg').addEventListener('change',e=>{S.chg=e.target.checked;render()});
+document.getElementById('nm').addEventListener('input',e=>{S.name=e.target.value||'you';render()});
+document.getElementById('cf').addEventListener('change',e=>{S.confirm=e.target.value;render()});
+document.getElementById('snd').addEventListener('change',e=>{S.sound=e.target.checked});
+
+const fit=new ResizeObserver(()=>{scr.style.transform=`scale(${view.clientWidth/480})`});
+fit.observe(view);
+setInterval(()=>{const c=document.getElementById('clock');if(c){const n=new Date();c.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')}},15000);
+render();
+}
+</script>
+</body>
+</html>

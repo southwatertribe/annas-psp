@@ -1,0 +1,6 @@
+# Desktop test build: make -f Makefile.linux && ./lantern
+CFLAGS = -O2 -Wall -Wno-unused-result $(shell sdl2-config --cflags)
+LIBS = $(shell sdl2-config --libs) -lSDL2_ttf -lSDL2_image -lSDL2_mixer -lz -lm
+SRC = src/main.c src/gfx.c src/data.c src/ui.c src/plat_linux.c
+lantern: $(SRC) src/*.h
+	$(CC) $(CFLAGS) -o $@ $(SRC) $(LIBS)
