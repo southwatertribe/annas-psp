@@ -102,7 +102,7 @@ Set these before `./underground`, for example `UG_START=momo UG_GOD=1 ./undergro
 
 | Variable | Effect |
 |----------|--------|
-| `UG_START=flat`, `run1` to `run20`, `momo`, `foreman`, `chief`, `ataman`, `chair`, `slide`, `ride`, `iceslide`, `dive`, `ending0` to `ending3` | Skip straight there (floors 1-4 Cellar, 5-8 Old Pipes, 9-12 Metro, 13-16 Frozen Spring, 17-20 Deep Garden; 4, 8, 12, 16 and 20 are the guardians; `ending0`-`3` are the four ending scenes; `ride` is the handcar, `iceslide` the ice chute) |
+| `UG_START=flat`, `shelf`, `chispa` (the smoke on the step), `run1` to `run20`, `momo`, `foreman`, `chief`, `ataman`, `chair`, `slide`, `ride`, `iceslide`, `dive`, `ending0` to `ending3` | Skip straight there (floors 1-4 Cellar, 5-8 Old Pipes, 9-12 Metro, 13-16 Frozen Spring, 17-20 Deep Garden; 4, 8, 12, 16 and 20 are the guardians; `ending0`-`3` are the four ending scenes; `ride` is the handcar, `iceslide` the ice chute) |
 | `UG_GOD=1` | Toffee takes no damage (same as the menu switch) |
 | `UG_UPG=15` | Own moves and tools (1 combo, 2 pounce, 4 dodge, 8 charged bite, 16 and 32 lamp, 64 and 128 shovel, 256 boots, 512 fine waiver, 1024 transit pass, 2048 dog permit, 4096 night permit, 8192 ice dash, 16384 spin, 32768 jump, 65536 wall kick, 131072 rose lantern, 262144 teal lantern, 524288 gold lantern; add them up) |
 | `UG_CIGS=200` | Start with cigarettes |
@@ -117,7 +117,7 @@ Set these before `./underground`, for example `UG_START=momo UG_GOD=1 ./undergro
 ## Not in this slice yet
 
 The rat merchant, using the pocket item with R (pocket items are passive for now), the daily dig,
-stamps going back to the launcher, layer 5, and most of the 80 lost things (the Cellar has
+stamps going back to the launcher, layer 5, and more lost things (the Cellar has
 Lupe's four plus Chispa).
 
 ## Layers in the code

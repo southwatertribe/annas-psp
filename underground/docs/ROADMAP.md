@@ -89,7 +89,7 @@ Built 2026-12-17 (change #16). `[~]` = built and checked on the desktop build, w
 
 - [ ] Daily dig
 - [ ] Mercedes' special permits as post-game challenge
-- [ ] All 80 lost things on the shelf, each with a card
+- [x] All lost things on the shelf, each with a card (23; Danny dropped the 80 target 2026-12-18)
 - [ ] Stamps sent to the launcher's stamp book
 - [ ] Launcher line 06 opens the game
 - [~] Personal bests screen (the records page, milestone 5)

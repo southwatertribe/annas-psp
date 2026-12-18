@@ -249,7 +249,7 @@ void d_thing_sprite(int id, float x, float y, float z, float size, unsigned c) {
 #define BROWN RGB(160,88,44)
 #define BROWN_D RGB(104,54,30)
 void m_toffee(float x, float y, float z, float yaw, float walk, int pose) {
-    float sw = sinf(walk) * 0.09f, bite = pose == 1 ? 0.16f : 0, tilt = pose == 2 ? 0.16f : 0;
+    float sw = pose == 3 ? 0 : sinf(walk) * 0.09f, bite = pose == 1 ? 0.16f : 0, tilt = pose == 2 ? 0.16f : pose == 3 ? 0.08f : 0;   /* pose 3: wagging, head up, puzzled */
     d_tex(-1); d_blend(0); d_pivot(x, y, z, yaw, 0.78f);
     d_box(0, 0.42f, 0, 1.1f, 0.34f, 0.36f, BROWN);
     d_box(0.73f + bite, 0.62f + tilt, 0, 0.34f, 0.30f, 0.30f, BROWN);
@@ -260,7 +260,8 @@ void m_toffee(float x, float y, float z, float yaw, float walk, int pose) {
     d_box(0.50f, 0.48f, 0, 0.12f, 0.40f, 0.42f, C_TOMATO);                 /* scarf */
     d_box(0.40f + sw, 0.13f, 0.12f, 0.10f, 0.26f, 0.10f, BROWN_D); d_box(0.40f - sw, 0.13f, -0.12f, 0.10f, 0.26f, 0.10f, BROWN_D);
     d_box(-0.40f - sw, 0.13f, 0.12f, 0.10f, 0.26f, 0.10f, BROWN_D); d_box(-0.40f + sw, 0.13f, -0.12f, 0.10f, 0.26f, 0.10f, BROWN_D);
-    d_box(-0.70f, 0.56f + sinf(walk * 2) * 0.03f, 0, 0.32f, 0.06f, 0.06f, BROWN);
+    if (pose == 3) { float w = sinf(walk); d_box(-0.62f, 0.62f, w * 0.10f, 0.14f, 0.07f, 0.07f, BROWN); d_box(-0.78f, 0.68f, w * 0.24f, 0.18f, 0.06f, 0.06f, BROWN); }   /* a whole-tail wag */
+    else d_box(-0.70f, 0.56f + sinf(walk * 2) * 0.03f, 0, 0.32f, 0.06f, 0.06f, BROWN);
     d_box_glow(0.84f + bite, 0.70f + tilt, 0.155f, 0.05f, 0.05f, 0.02f, RGB(20,14,12));   /* eyes */
     d_box_glow(0.84f + bite, 0.70f + tilt, -0.155f, 0.05f, 0.05f, 0.02f, RGB(20,14,12));
     if (pose == 2) {                                                        /* the papirosa */
@@ -268,16 +269,17 @@ void m_toffee(float x, float y, float z, float yaw, float walk, int pose) {
         d_box_glow(1.34f, 0.72f, 0, 0.04f, 0.04f, 0.04f, RGB(255,120,40));
     }
 }
-void m_toffee_sill(float x, float y, float z, float lean, float ear, int flags, float ember) {
-    /* faces -z (out of the window). Local x = forward, y = up. lean pushes the head further out. */
-    d_tex(-1); d_blend(0); d_pivot(x, y, z, -1.5708f, 0.78f);
+void m_toffee_sill(float x, float y, float z, float lean, float ear, int flags, float ember) { m_toffee_sit(x, y, z, -1.5708f, lean, ear, flags, ember); }
+void m_toffee_sit(float x, float y, float z, float yaw, float lean, float ear, int flags, float ember) {
+    /* sat up. Local x = forward, y = up; yaw -pi/2 faces -z (out of the window). lean pushes the head further forward. */
+    d_tex(-1); d_blend(0); d_pivot(x, y, z, yaw, 0.78f);
     d_box(-0.40f, 0.17f, 0, 0.56f, 0.34f, 0.40f, BROWN);                   /* haunches on the sill */
     d_box(-0.06f, 0.36f, 0, 0.44f, 0.52f, 0.36f, BROWN);                   /* long body, sat up */
     d_box(0.26f + lean * 0.5f, 0.62f, 0, 0.42f, 0.32f, 0.34f, BROWN);      /* chest leaning out */
     d_box(0.40f + lean * 0.5f, 0.28f, 0.11f, 0.10f, 0.52f, 0.10f, BROWN_D);/* front paws on the outer sill */
     float hx = 0.58f + lean + ((flags & 8) ? 0.06f : 0), hy = 0.90f + ((flags & 16) ? 0.10f : 0);
-    if (flags & 2) { d_box(0.46f + lean * 0.7f, 0.58f, -0.11f, 0.30f, 0.10f, 0.10f, BROWN_D);           /* right paw up at the snout, holding a match */
-        d_box(hx + 0.62f, hy - 0.24f, 0.04f, 0.035f, 0.20f, 0.035f, RGB(232,214,170)); d_box(hx + 0.62f, hy - 0.13f, 0.04f, 0.05f, 0.05f, 0.05f, RGB(150,40,30)); }
+    if (flags & (2 | 32)) { d_box(0.46f + lean * 0.7f, 0.58f, -0.11f, 0.30f, 0.10f, 0.10f, BROWN_D);   /* right paw up at the snout (2: holding a match, 32: empty-pawed) */
+        if (flags & 2) { d_box(hx + 0.62f, hy - 0.24f, 0.04f, 0.035f, 0.20f, 0.035f, RGB(232,214,170)); d_box(hx + 0.62f, hy - 0.13f, 0.04f, 0.05f, 0.05f, 0.05f, RGB(150,40,30)); } }
     else d_box(0.40f + lean * 0.5f, 0.28f, -0.11f, 0.10f, 0.52f, 0.10f, BROWN_D);
     d_box(-0.38f, 0.07f, 0.21f, 0.30f, 0.14f, 0.10f, BROWN_D); d_box(-0.38f, 0.07f, -0.21f, 0.30f, 0.14f, 0.10f, BROWN_D);
     d_box(-0.72f, 0.10f, 0.08f, 0.30f, 0.06f, 0.06f, BROWN);              /* tail along the sill */
@@ -628,6 +630,29 @@ void m_tram(float x, float z, float alpha) {                                 /* 
     d_box_glow(0, 1.34f, 0, 3.2f, 0.1f, 0.8f, RGBA(200,250,240,a * 150 / 255));
     for (int i = 0; i < 4; i++) d_box_glow(-1.2f + i * 0.8f, 0.9f, 0.46f, 0.5f, 0.4f, 0.02f, RGBA(250,250,220,a * 200 / 255));
     d_box_glow(1.72f, 0.5f, 0, 0.04f, 0.2f, 0.3f, RGBA(255,255,230,a)); d_box_glow(-1.72f, 0.5f, 0, 0.04f, 0.2f, 0.3f, RGBA(255,255,230,a));
+}
+void m_chispa_sit(float x, float y, float z, float yaw, float turn, float lean, int flags, float ember, float wag) {
+    /* Chispa, the Xolo pup, sat up: hairless grey, big ears, Lupe's mustard collar. turn swings the head (radians), lean pushes it forward.
+       flags: 1 a papirosa in her mouth, 2 jaw open (a cough, a woof) */
+    unsigned c = RGB(84,78,86), ear = RGB(124,100,112); float k = 0.72f;
+    d_tex(-1); d_blend(0); d_pivot(x, y, z, yaw, k);
+    d_box(-0.2f, 0.16f, 0, 0.36f, 0.30f, 0.38f, c);                      /* haunches */
+    d_box(0.04f, 0.42f, 0, 0.26f, 0.48f, 0.26f, c);                       /* chest, sat up */
+    d_box(0.2f, 0.2f, 0.08f, 0.07f, 0.40f, 0.07f, c); d_box(0.2f, 0.2f, -0.08f, 0.07f, 0.40f, 0.07f, c);
+    d_box(-0.02f, 0.04f, 0.19f, 0.28f, 0.08f, 0.08f, c); d_box(-0.02f, 0.04f, -0.19f, 0.28f, 0.08f, 0.08f, c);
+    d_box(0.1f, 0.64f, 0, 0.22f, 0.07f, 0.30f, C_MUSTARD);                /* collar */
+    d_box(-0.44f, 0.05f, sinf(wag) * 0.12f, 0.26f, 0.04f, 0.04f, c);     /* tail, sweeping */
+    float cy = cosf(yaw), sy = sinf(yaw), bx = 0.12f, hy = 0.8f;          /* the head on its own pivot, so it can turn */
+    d_pivot(x + (bx * cy) * k, y, z + (bx * sy) * k, yaw + turn, k);
+    float hx = 0.06f + lean;
+    d_box(hx, hy, 0, 0.26f, 0.24f, 0.24f, c);
+    d_box(hx + 0.17f, hy - 0.05f + ((flags & 2) ? 0.02f : 0), 0, 0.14f, 0.10f, 0.12f, RGB(92,86,92));
+    if (flags & 2) { d_box(hx + 0.16f, hy - 0.13f, 0, 0.12f, 0.04f, 0.10f, RGB(80,74,80)); d_box_glow(hx + 0.16f, hy - 0.1f, 0, 0.1f, 0.03f, 0.08f, RGB(120,30,40)); }
+    d_box(hx + 0.25f, hy - 0.03f, 0, 0.04f, 0.05f, 0.06f, RGB(25,18,16));
+    d_box(hx - 0.04f, hy + 0.2f, 0.1f, 0.05f, 0.26f, 0.11f, ear); d_box(hx - 0.04f, hy + 0.2f, -0.1f, 0.05f, 0.26f, 0.11f, ear);
+    d_box_glow(hx + 0.1f, hy + 0.05f, 0.09f, 0.04f, 0.04f, 0.02f, RGB(20,14,12)); d_box_glow(hx + 0.1f, hy + 0.05f, -0.09f, 0.04f, 0.04f, 0.02f, RGB(20,14,12));
+    if (flags & 1) { d_box(hx + 0.31f, hy - 0.09f, 0.04f, 0.2f, 0.035f, 0.035f, C_WASHI); d_box(hx + 0.22f, hy - 0.09f, 0.04f, 0.04f, 0.04f, 0.04f, RGB(214,190,150));
+        if (ember > 0) { int e = 120 + (int)(ember * 135); d_box_glow(hx + 0.42f, hy - 0.09f, 0.04f, 0.04f, 0.045f, 0.045f, RGB(255, e > 255 ? 255 : e / 2 + 40, 30)); } }
 }
 void m_chispa(float x, float z, float yaw, float walk) {
     unsigned c = RGB(70,64,70); float sw = sinf(walk) * 0.06f;

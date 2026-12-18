@@ -24,6 +24,8 @@ Winter won’t end in the block because the boiler deep below has gone cold, and
 
 ## Cast
 
+**Secrets in the flat.** L + R + △ at the window (or 30 s idle there): Toffee smokes out of the window ("Don't tell Anna." stamp). L + R + △ next to Chispa's bed (once Chispa is home): cut to the block's front step at night, snowing; Toffee tosses Chispa a papirosa, strikes a match, lights Chispa's first, then her own; Chispa coughs on her first drag, later leans on Toffee; they stub out, woof, back inside. ○ skips. Chispa's bed is at the front right of the room, clear of the hole; she trots about, sometimes sits on it, and sits wagging when Toffee comes over; the prompt names the combo (changes #35, #36).
+
 Five neighbours, one per layer, most of them real people in disguise. Each has an arc told on smoke breaks, a job in the flat, lost things, and a guardian.
 
 **Toffee.** Anna’s real dachshund. Long and low, red scarf, unusually smart. Starts with dig, bite, bark and sniff.
@@ -143,7 +145,7 @@ A run lasts about 8 minutes: start in the flat, dig through floors, and either c
 
 - Mercedes’ special permits: harder runs for bigger rewards.
 - Daily dig: the same map for everyone.
-- 80 lost things to fill the shelf.
+- 23 lost things fill the shelf (Danny, 2026-12-18: no 80 target). The shelf counter reads n / LOST_COUNT.
 - Personal bests: deepest dig, fastest guardian kills, most rats in a run, floors cleared without a hit.
 
 ## Progression
@@ -222,5 +224,5 @@ The milestones and what is done are in `ROADMAP.md`.
 
 Also tracked in `CHANGES.md`.
 
-- [ ] The full list of 80 lost things beyond the named ones (to be filled in as the game grows).
+- [x] Lost things list: the 23 named ones are the full set (the 80 target was dropped 2026-12-18).
 - [ ] Which techno track (or original) for the boiler-room finale.

@@ -67,6 +67,9 @@ static float f_thud(float t, float u) { static float h; static int k; if (u == 0
     float f = 260 - 200 * u, sq_ = (fmodf(t * f, 1.0f) < 0.5f) ? 1.0f : -1.0f; float e = u < 0.04f ? 1 : (1 - u); return crush((sq_ * 0.6f + h * 0.5f) * e * e, 3); }
 static float f_pop(float t, float u) { static float h; static int k; if (u == 0) k = 0; if ((k++ % 3) == 0) h = noise();     /* a rat going: crushed burst with a little upward squeak */
     float f = 500 + 1400 * u, sq_ = (fmodf(t * f, 1.0f) < 0.5f) ? 1.0f : -1.0f; return crush((h * 0.7f * (1 - u) + sq_ * 0.25f * (u > 0.4f ? 1 - u : 0)) * (1 - u), 4); }
+static float f_huh(float t, float u) {                                 /* 8-bit "hm?": a low note, then one bending up */
+    float f = u < 0.4f ? 392 : 392 + 360 * (u - 0.4f) / 0.6f, d = u < 0.4f ? u / 0.4f : (u - 0.4f) / 0.6f, sq_ = (fmodf(t * f, 1.0f) < 0.5f) ? 1.0f : -1.0f;
+    float e = (u < 0.36f || u > 0.42f) ? (1 - d * 0.5f) : 0; return crush(sq_ * 0.32f * e * (u > 0.8f ? (1 - u) * 5 : 1), 4); }
 static float f_buy(float t, float u)   { float f = u < 0.33f ? 660 : u < 0.66f ? 880 : 1320; return sq(t * f) * 0.3f * (1 - u * 0.6f); }
 
 void sfx(int id) {
@@ -259,7 +262,7 @@ void snd_init(void) {
     synth(S_PICK, 0.13f, f_pick); synth(S_HURT, 0.28f, f_hurt); synth(S_BARK, 0.24f, f_bark); synth(S_UI, 0.05f, f_ui);
     synth(S_HATCH, 0.45f, f_hatch); synth(S_MEOW, 0.6f, f_meow); synth(S_BOOM, 0.7f, f_boom); synth(S_SNIFF, 0.3f, f_sniff); synth(S_BUY, 0.3f, f_buy); synth(S_MATCH, 0.9f, f_match); synth(S_PUFF, 0.9f, f_puff); synth(S_HOWL, 1.6f, f_howl);
     synth(S_BELL, 0.5f, f_bell); synth(S_WHISTLE, 0.45f, f_whistle); synth(S_STAMP, 0.4f, f_stamp);
-    synth(S_CRACK, 0.5f, f_crack); synth(S_SWISH, 0.35f, f_swish); synth(S_LANTERN, 0.6f, f_lantern); synth(S_ROAR, 0.7f, f_roar); synth(S_FOUND, 0.72f, f_found); synth(S_CRUNCH, 0.12f, f_crunch); synth(S_THUD, 0.24f, f_thud); synth(S_POP, 0.2f, f_pop);
+    synth(S_CRACK, 0.5f, f_crack); synth(S_SWISH, 0.35f, f_swish); synth(S_LANTERN, 0.6f, f_lantern); synth(S_ROAR, 0.7f, f_roar); synth(S_FOUND, 0.72f, f_found); synth(S_CRUNCH, 0.12f, f_crunch); synth(S_THUD, 0.24f, f_thud); synth(S_POP, 0.2f, f_pop); synth(S_HUH, 0.5f, f_huh);
     synth(S_STEAM, 0.6f, f_steam); synth(S_CLANK, 0.35f, f_clank); synth(S_SPLASH, 0.7f, f_splash);
     plat_audio_start(mix);
 }

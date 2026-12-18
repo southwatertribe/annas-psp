@@ -133,6 +133,8 @@ static const Line L_S4[] = { {1, "My youngest is gone. Chispa. Smallest Xolo you
     {1, "I can't fit past the third floor. You can."}, {1, "Bring her back, sausage. Please."} };
 static const Line L_REST[] = { {0, "Toffee rests on the bench. The radio plays something slow."} };
 
+static float blk_t; static int blk_in;                                     /* the hatch on Anna's floor won't open until Toffee has found her */
+static int anna_lock(void) { return LAYER_OF(run.floor) == LAYER_GARDEN && !lv.is_boss && lv.has_bench && sv.anna == 0; }
 static void say(const char *s) { snprintf(msg, sizeof msg, "%s", s); msg_t = 2.2f; }
 static float dig_time(void) { return ((run.perks & (1 << PERK_THIMBLE)) ? 0.15f : 0.27f) * ((sv.upgrades & UP_SHOVEL2) ? 0.55f : (sv.upgrades & UP_SHOVEL1) ? 0.75f : 1.0f); }   /* Greg sharpens the shovel */
 
@@ -498,7 +500,9 @@ static void update_things(float dt) {
         lv.crate_hp[z][x] = 1; sfx(S_LANTERN); fx_ring(x + 0.5f, z + 0.5f, 3.2f, C_MUSTARD); fx_dust(x + 0.5f, 1.2f, z + 0.5f, 6, RGB(255,220,150));
         for (int a = z - 3; a <= z + 3; a++) for (int b = x - 3; b <= x + 3; b++) if (a >= 0 && b >= 0 && a < LH && b < LW && lv.deco[a][b] == 6 && (a - z) * (a - z) + (b - x) * (b - x) <= 10) { lv.deco[a][b] = 0; if (!level_solid(b, a)) fx_dust(b + 0.5f, 0.1f, a + 0.5f, 1, RGB(236,180,160)); }   /* and the colour comes back */
         if (!lv.is_boss) { if (!run.has_cp && !run.revived) say("Anna's lamp. It will bring her back, once."); run.has_cp = 1; run.cp_x = pl.x; run.cp_z = pl.z; } }
-    if (lv.has_hatch && near(lv.hatch_x, lv.hatch_z, 0.7f)) { prompt = "○ go deeper"; if (in.pressed & B_CIRCLE) { sfx(S_HATCH); prompt = 0; msg_t = 0; game_pick_perk(); return; } }
+    if (lv.has_hatch && anna_lock() && near(lv.hatch_x, lv.hatch_z, 1.1f)) {   /* blocked: someone down here smells like home */
+        if (!blk_in || ((in.pressed & B_CIRCLE) && blk_t < 1.0f)) { blk_in = 1; blk_t = 3.6f; sfx(S_THUD); sfx(S_HUH); shake(9); msg_t = 0; } }
+    else if (lv.has_hatch && near(lv.hatch_x, lv.hatch_z, 0.7f)) { prompt = "○ go deeper"; if (in.pressed & B_CIRCLE) { sfx(S_HATCH); prompt = 0; msg_t = 0; game_pick_perk(); return; } }
     if (lv.has_bench && !bench_used && near(lv.bench_x + 0.5f, lv.bench_z + 0.6f, 1.7f)) {
         prompt = "○ smoke break";
         if (in.pressed & B_CIRCLE) { bench_used = 1; run.hp = run.maxhp; music(MUS_RADIO); sfx(S_UI);
@@ -949,6 +953,7 @@ void run_update(float dt) {
     { float k = dt * 12; if (k > 1) k = 1; kick_x -= kick_x * k; kick_z -= kick_z * k; } if (hurt_t > 0) hurt_t -= dt;
     if (lv.is_boss && !floor_intro) { floor_intro = 1; if (LAYER_OF(run.floor) == LAYER_GARDEN) dialog(L_CHAIR_IN, N_LINES(L_CHAIR_IN), 0); else if (LAYER_OF(run.floor) == LAYER_ICE) dialog(L_ATA_IN, N_LINES(L_ATA_IN), 0); else if (LAYER_OF(run.floor) == LAYER_METRO) dialog(L_CHIEF_IN, N_LINES(L_CHIEF_IN), 0); else if (LAYER_OF(run.floor) == LAYER_PIPES) dialog(L_FORE_IN, N_LINES(L_FORE_IN), 0); else dialog(L_MOMO_IN, N_LINES(L_MOMO_IN), 0); return; }
     if (msg_t > 0) msg_t -= dt;
+    if (blk_t > 0) blk_t -= dt; if (blk_in && !(lv.has_hatch && near(lv.hatch_x, lv.hatch_z, 1.6f))) blk_in = 0;
     fx_update(dt);
     if (dead_t > 0) { dead_t += dt; if (dead_t > 1.6f) end_run(END_DEAD); return; }
     update_player(dt); update_things(dt); if (ended || dialog_busy()) return;
@@ -993,8 +998,16 @@ static void hud(void) {
     if (run.night) { char tb[32]; snprintf(tb, sizeof tb, "night shift %d:%02d", (int)run.time / 60, (int)run.time % 60); ui_text_s(8, 31, tb, C_MUSTARD, 1); }
     if (prompt) { int pw = ui_text_w(prompt); ui_rect(240 - pw / 2 - 8, SCR_H - 50, pw + 16, 22, C_TOMATO); ui_text_c(240, SCR_H - 47, prompt, C_WASHI); }
     if (msg_t > 0) { int mw = ui_text_w(msg); ui_rect(240 - mw / 2 - 8, 44, mw + 16, 22, C_SUMI); ui_text_c(240, 47, msg, C_WASHI); }
-    if (pl.sniff_t > 0 && lv.has_hatch) {                                   /* sniffing points the way to the hatch */
-        float a = atan2f(lv.hatch_z - pl.z, lv.hatch_x - pl.x), cx = 240 + cosf(a) * 60, cy = 136 + sinf(a) * 44;
+    if (blk_t > 0) { float u = 3.6f - blk_t, pop = u < 0.12f ? u / 0.12f : 1, sx, sy;      /* the popup, and a ? over her head */
+        int bw = (int)(380 * (0.85f + 0.15f * pop)), bx = 240 - bw / 2, by = 40;
+        ui_frame(bx, by, bw, 56, C_SUMI, C_MUSTARD); ui_frame(bx + 3, by + 3, bw - 6, 50, C_SUMI, C_MUSTARD);
+        ui_text_c(240, by + 9, "Someone who smells familiar is in a smoke room", C_WASHI);
+        ui_text_c(240, by + 29, "on this floor. Find her before you go deeper.", C_MUSTARD);
+        if (world_to_screen(pl.x, 1.45f, pl.z, &sx, &sy)) { float b = sinf(u * 9) * 3 - (u < 0.15f ? (0.15f - u) * 60 : 0); sy += b;
+            ui_rect(sx - 9, sy - 11, 18, 22, C_SUMI); ui_rect(sx - 7, sy - 9, 14, 18, C_MUSTARD); ui_text_c(sx, sy - 9, "?", C_SUMI); } }
+    if (pl.sniff_t > 0 && lv.has_hatch) {                                   /* sniffing points the way to the hatch (or to Anna, until she's found) */
+        float gx = anna_lock() ? lv.bench_x + 0.9f : lv.hatch_x, gz = anna_lock() ? lv.bench_z : lv.hatch_z;
+        float a = atan2f(gz - pl.z, gx - pl.x), cx = 240 + cosf(a) * 60, cy = 136 + sinf(a) * 44;
         ui_rect(cx - 4, cy - 4, 8, 8, C_MUSTARD); ui_rect(cx + cosf(a) * 8 - 2, cy + sinf(a) * 8 - 2, 4, 4, C_MUSTARD);
     }
     if ((in.held & B_L) && (in.held & B_R)) {                               /* map */
@@ -1178,7 +1191,7 @@ void run_draw(void) {
     if (lv.is_boss) { if (mo.state != M_GONE) m_momo(mo.x, mo.y, mo.z, mo.yaw, mo.state == M_DYING ? mo.t : g_time, mo.state == M_DYING ? 3 : (mo.state == M_SWIPE_WIND || mo.state == M_LEAP_WIND) ? 1 : 0, mo.flash > 0);
         if (chispa.here) m_chispa(chispa.x, chispa.z, chispa.free ? chispa.yaw : 1.57f, chispa.free ? chispa.walk : g_time * 9); }
     if (dead_t <= 0 || ((int)(dead_t * 12) & 1)) if (!(pl.inv > 0 && ((int)(pl.inv * 16) & 1)))
-        m_toffee(pl.x, cs_ty, pl.z, pl.dash_kind == 2 && pl.dash_t > 0 ? pl.yaw + pl.dash_t * 25 : pl.yaw, pl.walk, pl.bite_show > 0 ? 1 : 0);
+        m_toffee(pl.x, cs_ty, pl.z, pl.dash_kind == 2 && pl.dash_t > 0 ? pl.yaw + pl.dash_t * 25 : pl.yaw, blk_t > 0 ? blk_t * 38 : pl.walk, blk_t > 0 ? 3 : pl.bite_show > 0 ? 1 : 0);
     d_pivot(pl.x, cs_ty, pl.z, pl.yaw, 0.78f); d_box_glow(0.62f, 0.86f, 0.24f, 0.10f, 0.12f, 0.10f, RGB(255,214,120)); d_box(0.62f, 0.98f, 0.24f, 0.05f, 0.1f, 0.05f, RGB(60,56,60));   /* the lamp on her collar */
     fx_draw_solid();
     d_tex(-1); d_blend(1);

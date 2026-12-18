@@ -114,6 +114,8 @@ static int lupe_visited, greg_visited, merc_visited, sammy_visited, shop_who, di
 #define SAMMY_Z 7.0f
 #define MERC_PERMITS (UP_WAIVER | UP_PASS | UP_PERMIT | UP_NIGHT)
 #define MERC_X 1.15f
+#define BED_X 8.8f                                                         /* Chispa's bed: front right of the room, well clear of the hole */
+#define BED_Z 7.95f
 #define MERC_Z 3.1f
 #define GREG_TOOLS (UP_LAMP1 | UP_LAMP2 | UP_SHOVEL1 | UP_SHOVEL2 | UP_BOOTS)
 #define GREG_X 4.25f
@@ -305,7 +307,142 @@ static void flat_decor(void) {
     d_box(0.09f, 2.1f, 7.3f, 0.04f, 0.4f, 0.4f, RGB(196,140,70));
     for (int i = 0; i < 3; i++) { float z = 3.2f + i * 0.9f, y = i == 1 ? 2.5f : 2.3f; d_box(12.96f, y, z, 0.04f, 0.6f, 0.5f, RGB(60,44,36)); d_box(12.93f, y, z, 0.02f, 0.46f, 0.36f, i == 0 ? RGB(150,170,190) : i == 1 ? RGB(220,190,150) : RGB(170,120,140)); }
 }
+/* ---------------- the other secret: a smoke with Chispa on the front step ----------------
+   L + R + triangle next to her bed. Cut to the stoop of the block at night, snowing. Toffee hands Chispa a papirosa,
+   strikes a match, lights Chispa's first, then her own. They smoke; Chispa coughs on her first drag, then leans on Toffee.
+   They stub them out, Chispa woofs, back inside. ○ skips to the end. */
+#define CH_END 16.0f
+static struct { float x, z, yaw, walk, t, tx, tz; int mode; } chw = { 8.8f, 7.85f, 3.14f, 0, 4, 8.8f, 7.85f, 1 };   /* Chispa about the flat: 0 trotting, 1 sat on her bed, 2 sat where she is (Toffee came over) */
+static void chispa_wander(float dt) {
+    float dx = tf.x - chw.x, dz = tf.z - chw.z, near = dx * dx + dz * dz < 1.6f * 1.6f;
+    if (near && chw.mode == 0) chw.mode = 2;                                /* stops to see what Toffee wants */
+    if (!near && chw.mode == 2) { chw.mode = 0; chw.t = 0; }
+    if (chw.mode == 2) { chw.yaw = atan2f(dz, dx); return; }
+    if ((chw.t -= dt) <= 0) {                                              /* pick the next thing: a trot somewhere, or back to bed for a sit */
+        if (chw.mode == 1 || frand() < 0.6f) { chw.mode = 0; chw.tx = 7.9f + frand() * 2.0f; chw.tz = 6.9f + frand() * 1.4f; chw.t = 3 + frand() * 4; }
+        else { chw.mode = 0; chw.tx = BED_X; chw.tz = BED_Z - 0.1f; chw.t = 99; } }
+    if (chw.mode == 0) {
+        float ex = chw.tx - chw.x, ez = chw.tz - chw.z, d = sqrtf(ex * ex + ez * ez);
+        if (d < 0.08f) { if (chw.t > 50) { chw.mode = 1; chw.t = 5 + frand() * 6; } else chw.t = fminf(chw.t, 0.6f + frand()); chw.tx = chw.x; chw.tz = chw.z; return; }
+        float sp = 1.3f * dt; if (sp > d) sp = d;
+        chw.x += ex / d * sp; chw.z += ez / d * sp; chw.yaw = atan2f(ez, ex); chw.walk += dt * 12; }
+}
+static float ch_t = -99, ch_out, ch_puff, ch_cpuff; static int ch_ring, ch_cring;
+static const float ch_tring[3] = { 7.6f, 10.4f, 12.8f }, ch_cdrag[2] = { 8.8f, 11.6f };
+#define CH_TX (-0.42f)
+#define CH_CX 0.44f
+#define CH_Z 0.45f
+#define CH_Y 0.2f
+static float ch_ease(float a, float b, float t) { return clamp01((t - a) / (b - a)); }
+static void lpt(float x, float y, float z, float yaw, float k, float lx, float ly, float lz, float *o) {
+    float c = cosf(yaw), s = sinf(yaw); o[0] = x + (lx * c - lz * s) * k; o[1] = y + ly * k; o[2] = z + (lx * s + lz * c) * k; }
+typedef struct { float tyaw, tlean, tember, cturn, clean, cember; int tflags, cflags; } ChPose;
+static ChPose ch_pose(float t) {
+    ChPose p = { -1.5708f, 0, 0, 0, 0, 0, 0, 0 };
+    float turn = ch_ease(3.4f, 3.8f, t) * (1 - ch_ease(4.9f, 5.3f, t));                       /* Toffee turns to Chispa with the match */
+    p.tyaw = -1.5708f + turn * 0.55f; p.tlean = turn * 0.12f;
+    if (t > 1.9f && t < 3.2f) p.tflags |= 32;                                               /* a papirosa from behind her ear */
+    if (t > 3.3f && t < 6.1f) p.tflags |= 2;                                                /* the match */
+    if (t > 5.0f && t < 13.9f) p.tflags |= 1;
+    if ((t > 14.7f && t < 14.85f) || (t > 14.95f && t < 15.1f)) p.tflags |= 8;
+    if (t > 5.9f && t < 13.9f) { p.tember = 0.35f; for (int i = 0; i < 3; i++) { float u = (t - (ch_tring[i] - 1.1f)) / 1.0f; if (u > 0 && u < 1) p.tember = 0.35f + sinf(u * 3.14159f) * 0.65f; } }
+    if (t > 5.5f && t < 6.0f) p.tember = ch_ease(5.5f, 6.0f, t) * 0.9f;
+    float cin = ch_ease(3.6f, 3.9f, t) * (1 - ch_ease(4.8f, 5.1f, t)), lean = ch_ease(12.0f, 12.6f, t) * (1 - ch_ease(13.5f, 13.9f, t));
+    p.cturn = -0.45f * cin - 0.75f * lean; p.clean = 0.08f * cin;
+    if (t > 3.2f && t < 13.9f) p.cflags |= 1;
+    if ((t > 9.6f && t < 9.8f) || (t > 9.95f && t < 10.15f) || (t > 14.4f && t < 14.6f)) p.cflags |= 2;
+    if (t > 4.5f && t < 13.9f) { p.cember = t < 4.9f ? ch_ease(4.5f, 4.9f, t) : 0.3f; for (int i = 0; i < 2; i++) { float u = (t - (ch_cdrag[i] - 0.8f)) / 0.8f; if (u > 0 && u < 1) p.cember = 0.3f + sinf(u * 3.14159f) * 0.7f; } }
+    return p;
+}
+static void ch_tip_t(const ChPose *p, float *o) { lpt(CH_TX, CH_Y, CH_Z, p->tyaw, 0.78f, 0.58f + p->tlean + 0.67f, 0.80f, 0.06f, o); }
+static void ch_match_t(const ChPose *p, float *o) { lpt(CH_TX, CH_Y, CH_Z, p->tyaw, 0.78f, 0.58f + p->tlean + 0.62f, 0.77f, 0.04f, o); }
+static void ch_paw_t(const ChPose *p, float *o) { lpt(CH_TX, CH_Y, CH_Z, p->tyaw, 0.78f, 0.62f + p->tlean * 0.7f, 0.64f, -0.11f, o); }
+static void ch_head_c(const ChPose *p, float lx, float ly, float lz, float *o) {          /* a point on Chispa's head pivot */
+    float yaw = -1.5708f, b[3]; lpt(CH_CX, CH_Y, CH_Z, yaw, 0.72f, 0.12f, 0, 0, b); lpt(b[0], b[1], b[2], yaw + p->cturn, 0.72f, 0.06f + p->clean + lx, 0.8f + ly, lz, o); }
+static void ch_tip_c(const ChPose *p, float *o) { ch_head_c(p, 0.42f, -0.09f, 0.04f, o); }
+static void chispa_scene_start(void) { ch_t = -0.3f; ch_puff = ch_cpuff = 0; ch_ring = ch_cring = 0; sfx(S_UI); fx_reset(); }
+static void chispa_scene(float dt) {
+    float t0 = ch_t, t = ch_t += dt, e[3]; ChPose p = ch_pose(t);
+    if (t > 1.0f && t < 14.0f && (in.pressed & (B_CIRCLE | B_CROSS))) { ch_t = t = 14.0f; ch_ring = 3; ch_cring = 2; }
+    if (t0 < 0 && t >= 0) fx_reset();
+    if (t0 < 1.2f && t >= 1.2f) { ch_head_c(&p, 0, 0.45f, 0, e); fx_popup_at(e[0], e[1], e[2], "♥", C_TOMATO); }
+    if (t0 < 3.2f && t >= 3.2f) sfx(S_UI);
+    if (t0 < 3.6f && t >= 3.6f) sfx(S_MATCH);
+    if (t0 < 4.6f && t >= 4.6f) { ch_tip_c(&p, e); fx_smoke(e[0], e[1], e[2]); sfx(S_PUFF); }
+    if (t0 < 5.8f && t >= 5.8f) { ch_tip_t(&p, e); fx_smoke(e[0], e[1], e[2]); }
+    if (t0 < 6.1f && t >= 6.1f) { ch_match_t(&p, e); fx_smoke(e[0], e[1] + 0.05f, e[2]); }   /* shake the match out */
+    if (p.tember > 0 && (ch_puff -= dt) <= 0) { ch_puff = 0.34f; ch_tip_t(&p, e); fx_smoke(e[0], e[1] + 0.03f, e[2]); }
+    if (p.cember > 0 && (ch_cpuff -= dt) <= 0) { ch_cpuff = 0.4f; ch_tip_c(&p, e); fx_smoke(e[0], e[1] + 0.03f, e[2]); }
+    if (ch_ring < 3 && t >= ch_tring[ch_ring]) { lpt(CH_TX, CH_Y, CH_Z, p.tyaw, 0.78f, 1.0f, 0.78f, 0, e); fx_smoke_ring(e[0], e[1], e[2], 0.0f, 0.14f, -0.5f); sfx(S_PUFF); ch_ring++; }
+    if (ch_cring < 2 && t >= ch_cdrag[ch_cring]) { ch_head_c(&p, 0.3f, -0.05f, 0, e);
+        if (ch_cring == 0) { for (int i = 0; i < 3; i++) fx_smoke(e[0], e[1], e[2]); }
+        else { fx_smoke_ring(e[0], e[1], e[2], 0.05f, 0.12f, -0.4f); sfx(S_PUFF); }
+        ch_cring++; }
+    if (t0 < 9.6f && t >= 9.6f) { ch_head_c(&p, 0, 0.45f, 0, e); fx_popup_at(e[0], e[1], e[2], "kha! kha!", C_SUMI); sfx(S_SNIFF); }
+    if (t0 < 12.4f && t >= 12.4f) { ch_head_c(&p, 0, 0.45f, 0, e); fx_popup_at(e[0], e[1], e[2], "♥", C_TOMATO); }
+    if (t0 < 13.9f && t >= 13.9f) { ch_tip_t(&p, e); for (int i = 0; i < 3; i++) fx_smoke(e[0], 0.25f, e[2]); ch_tip_c(&p, e); for (int i = 0; i < 3; i++) fx_smoke(e[0], 0.25f, e[2]); }   /* stubbed out on the step */
+    if (t0 < 14.4f && t >= 14.4f) { ch_head_c(&p, 0, 0.45f, 0, e); fx_popup_at(e[0], e[1], e[2], "Woof.", C_SUMI); sfx(S_BARK); }
+    if (t0 < 14.7f && t >= 14.7f) { lpt(CH_TX, CH_Y, CH_Z, p.tyaw, 0.78f, 0.6f, 1.3f, 0, e); fx_popup_at(e[0], e[1], e[2], "Woof!", C_SUMI); sfx(S_BARK); }
+    if (t >= CH_END) { ch_t = -99; ch_out = 0.35f; fx_reset(); tf.x = chw.x - 1.0f; tf.z = chw.z - 0.3f; tf.yaw = 0; tf.idle = 0; chw.mode = 2; }
+}
+static void stoop_draw(void) {
+    float t = ch_t, e[3]; ChPose p = ch_pose(t);
+    static const float eye[3] = { 2.3f, 1.3f, -2.5f }, at[3] = { 0.05f, 0.68f, 0.45f };
+    r_begin(RGB(10,12,22)); r_fog(8, 22, RGB(10,12,22)); d_cam_set(38, eye, at);
+    lights_reset(0.2f, 0.22f, 0.32f);
+    light_add(0, 2.2f, 0.3f, 4.2f, 1.0f, 0.72f, 0.42f);                     /* the lamp over the door */
+    light_add(-3.6f, 3.6f, -1.2f, 6.5f, 0.85f, 0.55f, 0.22f);              /* a sodium street lamp */
+    float fl = 0.8f + 0.2f * sinf(g_time * 41) * sinf(g_time * 23), mf[3] = { 0, 0, 0 }; int flame = t > 3.6f && t < 6.0f;
+    if (flame) { if (t > 3.8f && t < 4.9f) ch_tip_c(&p, mf); else if (t > 5.3f) ch_tip_t(&p, mf); else ch_match_t(&p, mf); light_add(mf[0], mf[1], mf[2] - 0.1f, 1.8f, 1.3f * fl, 0.85f * fl, 0.35f * fl); }
+    if (p.tember > 0) { ch_tip_t(&p, e); light_add(e[0], e[1], e[2] - 0.05f, 0.5f + p.tember * 0.6f, 0.9f * p.tember, 0.35f * p.tember, 0.08f * p.tember); }
+    if (p.cember > 0) { ch_tip_c(&p, e); light_add(e[0], e[1], e[2] - 0.05f, 0.4f + p.cember * 0.5f, 0.9f * p.cember, 0.35f * p.cember, 0.08f * p.cember); }
+    d_blend(0); d_tex(-1);
+    for (int z = -8; z < 2; z++) for (int x = -8; x < 8; x++) {             /* the courtyard: asphalt under old snow */
+        unsigned h = hsh(x + 40, z + 40), c = h % 5 < 2 ? RGB(196,200,214) : h % 5 == 2 ? RGB(130,132,144) : RGB(74,74,82);
+        float q[4][3] = { { x, 0, z }, { x + 1, 0, z }, { x + 1, 0, z + 1 }, { x, 0, z + 1 } }; d_quad(q, c, 1, 0, 0, 1, 1); }
+    d_tex(T_PAPER);
+    for (int y = 0; y < 4; y++) for (int x = -5; x < 6; x++) {              /* the panel block: big grey slabs, a window in each */
+        unsigned h = hsh(x + 9, y + 3), c = (h >> 3) % 3 == 0 ? RGB(150,148,140) : (h >> 3) % 3 == 1 ? RGB(138,138,134) : RGB(160,156,146);
+        float x0 = x * 1.6f, y0 = y * 1.4f, q[4][3] = { { x0, y0 + 1.36f, 1.2f }, { x0 + 1.56f, y0 + 1.36f, 1.2f }, { x0 + 1.56f, y0, 1.2f }, { x0, y0, 1.2f } };
+        d_quad(q, c, 0.9f, 0, 0, 1, 1);
+        if (y >= 1 && !(x == -1 || x == 0) ) { int lit = h % 3 != 0;
+            d_box_glow(x0 + 0.8f, y0 + 0.7f, 1.17f, 0.7f, 0.62f, 0.02f, lit ? (h % 7 == 0 ? RGB(150,190,230) : RGB(250,196,110)) : RGB(30,34,50));
+            d_box(x0 + 0.8f, y0 + 0.36f, 1.12f, 0.8f, 0.05f, 0.1f, RGB(200,204,214)); } }          /* snow on the sills */
+    d_tex(-1);
+    d_box(0, 1.05f, 1.17f, 1.1f, 2.1f, 0.06f, RGB(86,56,40)); d_box_glow(0, 1.6f, 1.13f, 0.5f, 0.3f, 0.02f, RGB(240,190,110));   /* the front door */
+    d_box(0, 2.35f, 0.75f, 2.6f, 0.12f, 1.0f, RGB(120,120,118)); d_box(0, 2.43f, 0.75f, 2.6f, 0.05f, 1.0f, RGB(220,224,232));  /* the canopy, snow on top */
+    d_box_glow(0, 2.26f, 0.65f, 0.28f, 0.05f, 0.2f, RGB(255,222,150));
+    d_box(0, 0.1f, 0.6f, 2.8f, 0.2f, 1.2f, RGB(118,116,112)); d_box(-1.15f, 0.215f, 0.25f, 0.45f, 0.03f, 0.35f, RGB(214,218,228)); d_box(1.2f, 0.215f, 0.9f, 0.35f, 0.03f, 0.4f, RGB(214,218,228));   /* the step */
+    d_box(-3.6f, 1.9f, -1.2f, 0.1f, 3.8f, 0.1f, RGB(50,50,56)); d_box(-3.35f, 3.8f, -1.2f, 0.6f, 0.08f, 0.1f, RGB(50,50,56)); d_box_glow(-3.1f, 3.72f, -1.2f, 0.36f, 0.08f, 0.22f, RGB(255,190,90));   /* street lamp */
+    d_box(2.9f, 1.8f, 0.1f, 0.16f, 3.6f, 0.16f, RGB(222,220,212)); for (int i = 0; i < 4; i++) d_box(2.9f, 0.5f + i * 0.8f, 0.01f, 0.17f, 0.06f, 0.02f, RGB(30,30,30));   /* a birch */
+    d_box(2.1f, 0.15f, -0.4f, 1.0f, 0.3f, 0.7f, RGB(214,218,228)); d_box(-2.3f, 0.12f, -0.2f, 0.9f, 0.24f, 0.6f, RGB(206,210,222));   /* snow banks */
+    d_box(-1.5f, 0.4f, 0.9f, 0.45f, 0.8f, 0.45f, RGB(60,84,70)); d_box(-1.5f, 0.82f, 0.9f, 0.47f, 0.05f, 0.47f, RGB(214,218,228));   /* the bin */
+    m_toffee_sit(CH_TX, CH_Y, CH_Z, p.tyaw, p.tlean, sinf(g_time * 3) * 0.3f, p.tflags, p.tember);
+    m_chispa_sit(CH_CX, CH_Y, CH_Z, -1.5708f, p.cturn, p.clean, p.cflags, p.cember, g_time * (t > 12.0f && t < 13.9f ? 14 : 5));
+    d_pivot(0, 0, 0, 0, 1);
+    if (t > 2.4f && t < 3.2f) {                                              /* the papirosa, tossed over to Chispa */
+        float a[3], b[3], u = ch_ease(2.4f, 3.2f, t); ch_paw_t(&p, a); ch_head_c(&p, 0.31f, -0.09f, 0.04f, b);
+        d_box(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + sinf(u * 3.14159f) * 0.35f, a[2] + (b[2] - a[2]) * u, 0.12f, 0.025f, 0.025f, C_WASHI); }
+    else if (t > 1.9f && t <= 2.4f) { float a[3]; ch_paw_t(&p, a); d_box(a[0], a[1] + 0.04f, a[2], 0.12f, 0.025f, 0.025f, C_WASHI); }
+    fx_draw_solid();
+    d_tex(T_DOT); d_blend(1);
+    for (int i = 0; i < 70; i++) {                                           /* snow */
+        unsigned h = hsh(i, 7); float sp = 0.35f + (h % 100) / 250.0f, off = (h >> 8) % 1000 / 100.0f;
+        float y = 4.0f - fmodf(g_time * sp + off, 4.2f), x = -3.5f + (h >> 4) % 700 / 100.0f + sinf(g_time * 0.8f + i) * 0.15f, z = -2.0f + (h >> 12) % 300 / 100.0f;
+        d_billboard(x, y, z, 0.05f, RGBA(240,242,250,210)); }
+    d_blend(2);
+    if (flame) { d_billboard(mf[0], mf[1] + 0.03f, mf[2] - 0.02f, 0.16f * fl, RGBA(255,200,90,230)); d_billboard(mf[0], mf[1] + 0.03f, mf[2] - 0.02f, 0.55f * fl, RGBA(255,150,60,90)); }
+    d_billboard(0, 2.2f, 0.6f, 2.4f, RGBA(255,200,120,60)); d_billboard(-3.1f, 3.7f, -1.2f, 2.6f, RGBA(255,170,80,60));
+    fx_draw_blend();
+    d_blend(0); d_flush();
+    r_2d();
+    fx_draw_2d();
+    float a = 1 - t / 0.35f, b = (t - (CH_END - 0.35f)) / 0.35f; if (b > a) a = b;
+    if (a > 0) ui_rect(0, 0, SCR_W, SCR_H, RGBA(8,7,11,(int)(clamp01(a) * 255)));
+}
+static int close_to(float x, float z, float r);
 static void flat_draw(void) {
+    if (ch_t >= 0) { stoop_draw(); return; }
     /* the window scene cuts (through a short blink) to a camera outside the building, looking back at her in the window */
     static const float eye0[3] = { 6.5f, 6.4f, 15.2f }, at0[3] = { 6.5f, 1.0f, 3.7f }, eye1[3] = { 8.4f, 2.5f, -2.6f }, at1[3] = { 6.6f, 2.05f, 0.1f };
     int outside = tf.sc > 1.05f && tf.sc < 14.8f;
@@ -382,7 +519,7 @@ static void flat_draw(void) {
     { float r1[4][3] = { { 4.6f, 0.01f, 2.8f }, { 10.8f, 0.01f, 2.8f }, { 10.8f, 0.01f, 6.4f }, { 4.6f, 0.01f, 6.4f } }; d_quad(r1, RGB(170,48,44), 1, 0, 0, 1, 1);
       float r2[4][3] = { { 4.9f, 0.02f, 3.1f }, { 10.5f, 0.02f, 3.1f }, { 10.5f, 0.02f, 6.1f }, { 4.9f, 0.02f, 6.1f } }; d_quad(r2, RGB(210,150,64), 1, 0, 0, 1, 1);
       float r3[4][3] = { { 5.2f, 0.03f, 3.4f }, { 10.2f, 0.03f, 3.4f }, { 10.2f, 0.03f, 5.8f }, { 5.2f, 0.03f, 5.8f } }; d_quad(r3, RGB(150,40,40), 1, 0, 0, 1, 1); }
-    d_box(3.3f, 0.14f, 7.9f, 1.2f, 0.28f, 1.0f, RGB(140,100,60)); d_box(3.3f, 0.3f, 7.9f, 0.95f, 0.08f, 0.75f, C_TOMATO);                    /* dog bed */
+    d_box(BED_X, 0.14f, BED_Z, 1.2f, 0.28f, 1.0f, RGB(140,100,60)); d_box(BED_X, 0.3f, BED_Z, 0.95f, 0.08f, 0.75f, C_TOMATO);                /* dog bed */
     flat_decor();
     d_box(0.7f, 1.2f, 1.2f, 0.07f, 2.4f, 0.07f, RGB(60,50,46)); d_box_glow(0.7f, 2.35f, 1.2f, 0.56f, 0.44f, 0.56f, RGB(250,196,110));        /* floor lamp */
     /* the hole under the floorboards */
@@ -404,7 +541,10 @@ static void flat_draw(void) {
         if (sv.lost_returned >> LOST_CHAPMAN & 1) d_box(5.5f, 1.44f, 0.66f, 0.16f, 0.06f, 0.11f, RGB(110,66,44));
         if (sv.lost_returned >> LOST_ELOREA & 1) { d_box(6.45f, 1.53f, 0.66f, 0.15f, 0.22f, 0.12f, RGB(238,240,240)); d_box(6.45f, 1.69f, 0.66f, 0.13f, 0.08f, 0.1f, RGB(34,32,34)); }   /* the perfume, */
         if (sv.lost_returned >> LOST_MIYAGI & 1) { d_box(6.8f, 1.6f, 0.66f, 0.34f, 0.34f, 0.04f, RGB(200,198,190)); d_box(6.9f, 1.62f, 0.62f, 0.3f, 0.3f, 0.03f, RGB(28,28,30)); } }   /* and the record leaning on the frame */
-    if (sv.momo_dead) { float a = g_time * 0.8f; m_chispa(3.6f + cosf(a) * 0.9f, 7.1f + sinf(a) * 0.5f, a + 1.57f, g_time * 12); }
+    if (sv.momo_dead) {                                                     /* trotting about, sat on her bed, or sat wagging hard at Toffee */
+        float ex = chw.tx - chw.x, ez = chw.tz - chw.z; int moving = chw.mode == 0 && ex * ex + ez * ez > 0.01f;
+        if (moving) m_chispa(chw.x, chw.z, chw.yaw, chw.walk);
+        else { int onbed = fabsf(chw.x - BED_X) < 0.6f && fabsf(chw.z - BED_Z) < 0.55f; m_chispa_sit(chw.x, onbed ? 0.34f : 0, chw.z, chw.yaw, 0, 0, 0, 0, g_time * (chw.mode == 2 ? 16 : 3)); } }
     if (tf.sc > 0) window_scene_draw(); else m_toffee(tf.x, 0, tf.z, tf.yaw, tf.walk, 0);
     if (sv.ribbon_given && tf.sc <= 0) { d_pivot(tf.x, 0, tf.z, tf.yaw, 0.78f); d_box_glow(0.5f, 0.5f, 0.23f, 0.12f, 0.16f, 0.03f, RGB(60,90,190)); }
     fx_draw_solid();
@@ -428,8 +568,11 @@ static void flat_draw(void) {
     fx_draw_2d();
     if (tf.sc > 0) { float a = 1 - fabsf(tf.sc - 1.05f) / 0.2f, b = 1 - fabsf(tf.sc - 14.8f) / 0.2f; if (b > a) a = b;
         if (a > 0) ui_rect(0, 0, SCR_W, SCR_H, RGBA(8,7,11,(int)(a * 255))); }
+    if (ch_t > -1 && ch_t < 0) ui_rect(0, 0, SCR_W, SCR_H, RGBA(8,7,11,(int)(clamp01((ch_t + 0.3f) / 0.3f) * 255)));     /* into Chispa's smoke */
+    if (ch_out > 0) ui_rect(0, 0, SCR_W, SCR_H, RGBA(8,7,11,(int)(clamp01(ch_out / 0.35f) * 255)));
 }
 static void flat_hud(void) {
+    if (ch_t > -1) return;
     char b[48]; snprintf(b, sizeof b, "%d", sv.cigs); int w = ui_text_w(b);
     ui_frame(SCR_W - 44 - w, 6, 38 + w, 22, C_SUMI, C_WASHI); ui_rect(SCR_W - 38 - w, 14, 14, 5, C_WASHI); ui_rect(SCR_W - 38 - w, 14, 4, 5, RGB(214,150,70)); ui_text(SCR_W - 14 - w, 9, b, C_MUSTARD);
     for (int who = 1; who <= 3 && tf.sc <= 0; who++) if (seller_home(who) && way_for(who) >= 0) {   /* a bobbing ! over whoever sells the way down */
@@ -447,18 +590,23 @@ static void flat_update(float dt) {
     fx_update(dt); flat_t += dt; if (stamp_t > 0) stamp_t -= dt;
     int at_window = close_to(6.2f, 1.1f, 1.3f);
     if (tf.sc > 0) { window_scene(dt, ml > 0.1f); prompt = 0; return; }
+    if (ch_out > 0) ch_out -= dt;
+    if (ch_t > -1) { chispa_scene(dt); prompt = 0; return; }
     if (ml > 0.1f) {
         tf.yaw = atan2f(mz, mx); tf.walk += dt * 14; tf.idle = 0;
         tf.x += mx * 3.2f * dt; tf.z += mz * 3.2f * dt;
         if (tf.x < 0.9f) tf.x = 0.9f; if (tf.x > 11.5f) tf.x = 11.5f; if (tf.z < 1.0f) tf.z = 1.0f; if (tf.z > 8.3f) tf.z = 8.3f;
         push_out(11.7f, 1.3f, 1.25f); push_out(10.3f, 4.2f, 0.75f); if (tf.x > 11.0f && tf.z > 2.9f && tf.z < 5.3f) tf.x = 11.0f;   /* the tree, the coffee table, the sofa */
         push_out(9.9f, 0.5f, 0.75f);                                    /* the television */
+        if (sv.momo_dead) { push_out(BED_X, BED_Z, 0.75f); push_out(chw.x, chw.z, 0.55f); }   /* Chispa's bed, and Chispa */
         if (sv.lupe > 0) push_out(LUPE_X, LUPE_Z, 0.75f);
         if (sv.greg > 0) { float dx = tf.x - GREG_X, dz = tf.z - GREG_Z, d = sqrtf(dx * dx + dz * dz); if (d < 0.85f && d > 0.01f) { tf.x = GREG_X + dx / d * 0.85f; tf.z = GREG_Z + dz / d * 0.85f; } }
         if (sv.merc > 0) { float dx = tf.x - MERC_X, dz = tf.z - MERC_Z, d = sqrtf(dx * dx + dz * dz); if (d < 0.7f && d > 0.01f) { tf.x = MERC_X + dx / d * 0.7f; tf.z = MERC_Z + dz / d * 0.7f; } }
         if (sv.sammy > 0) { float dx = tf.x - SAMMY_X, dz = tf.z - SAMMY_Z, d = sqrtf(dx * dx + dz * dz); if (d < 0.7f && d > 0.01f) { tf.x = SAMMY_X + dx / d * 0.7f; tf.z = SAMMY_Z + dz / d * 0.7f; } }
         if (ANNA_HOME) { float dx = tf.x - ANNA_X, dz = tf.z - ANNA_Z, d = sqrtf(dx * dx + dz * dz); if (d < 0.7f && d > 0.01f) { tf.x = ANNA_X + dx / d * 0.7f; tf.z = ANNA_Z + dz / d * 0.7f; } }
     } else tf.idle += dt;
+    if (sv.momo_dead) chispa_wander(dt);
+    if (sv.momo_dead && close_to(chw.x, chw.z, 1.4f) && (in.held & B_L) && (in.held & B_R) && (in.pressed & B_TRIANGLE)) { chispa_scene_start(); prompt = 0; return; }
     if (at_window && (tf.idle > 30 || ((in.held & B_L) && (in.held & B_R) && (in.pressed & B_TRIANGLE)))) { window_scene_start(); prompt = 0; return; }
     prompt = 0;
     if (close_to(1.9f, 5.3f, 1.0f)) { prompt = "○ dig";
@@ -467,6 +615,7 @@ static void flat_update(float dt) {
     else if (sv.lupe > 0 && close_to(LUPE_X, LUPE_Z, 1.3f)) { prompt = "○ talk to Lupe"; if (in.pressed & B_CIRCLE) { sfx(S_UI); state = G_SHOP; shop_who = 0; sel = 0; } }
     else if (sv.greg > 0 && close_to(GREG_X, GREG_Z, 1.25f)) { prompt = "○ talk to Greg"; if (in.pressed & B_CIRCLE) { sfx(S_UI); state = G_SHOP; shop_who = 1; sel = 0; } }
     else if (sv.sammy > 0 && close_to(SAMMY_X, SAMMY_Z, 1.15f)) { prompt = "○ talk to Sammy"; if (in.pressed & B_CIRCLE) { sfx(S_UI); state = G_SHOP; shop_who = 3; sel = 0; } }
+    else if (sv.momo_dead && close_to(chw.x, chw.z, 1.4f)) prompt = "L+R+△ a smoke with Chispa";
     else if (sv.merc > 0 && close_to(MERC_X, MERC_Z, 1.15f)) { prompt = "○ talk to Mercedes"; if (in.pressed & B_CIRCLE) { sfx(S_UI); state = G_SHOP; shop_who = 2; sel = 0; } }
     else if (close_to(2.0f, 1.0f, 1.3f)) { prompt = "○ look at the shelf"; if (in.pressed & B_CIRCLE) { sfx(S_UI); state = G_SHELF; card_open = 0; } }
     else if (at_window) prompt = "L+R+△ a quiet smoke";
@@ -619,7 +768,7 @@ static void shelf_draw(void) {
     char b[64]; int n = 0;
     float x = 90, y = 30, w = 300;
     for (int i = 0; i < LOST_COUNT; i++) n += thing_seen(i);
-    y = 6; ui_frame(x, y, w, 260, C_WASHI, C_SUMI); ui_rect(x, y, w, 22, C_SUMI); snprintf(b, sizeof b, "FOUND THINGS  %d / 80", n); ui_text(x + 8, y + 3, b, C_WASHI);
+    y = 6; ui_frame(x, y, w, 260, C_WASHI, C_SUMI); ui_rect(x, y, w, 22, C_SUMI); snprintf(b, sizeof b, "FOUND THINGS  %d / %d", n, LOST_COUNT); ui_text(x + 8, y + 3, b, C_WASHI);
     { static const char *pg[LAYER_COUNT] = { "The Cellar: Lupe's", "The Old Pipes: Greg's", "The Metro: Mercedes'", "The Frozen Spring: Sammy's", "The Deep Garden: Anna's" }; int page = things[shelf_sel].layer, r = 0;
       static const int known_mask[LAYER_COUNT] = { 1, 2, 4, 8, 16 }; int known = 1 | (sv.greg > 0 ? 2 : 0) | (sv.merc > 0 ? 4 : 0) | (sv.sammy > 0 ? 8 : 0) | (sv.anna > 0 ? 16 : 0);
       ui_text(x + 10, y + 28, (known & known_mask[page]) ? pg[page] : "? ? ?", C_TOMATO); ui_text(x + w - 10 - ui_text_w("L < > R"), y + 28, "L < > R", C_GREY);
@@ -879,6 +1028,8 @@ void game_init(void) {
     if (getenv("UG_GOD")) dev_god = 1;
     if (u) sv.upgrades = atoi(u); if (c) sv.cigs = atoi(c); if (l) sv.lupe = atoi(l);
     if (s && !strcmp(s, "flat")) enter_flat();
+    else if (s && !strcmp(s, "chispa")) { enter_flat(); tf.x = chw.x - 1.0f; tf.z = chw.z - 0.4f; chispa_scene_start(); }
+    else if (s && !strcmp(s, "shelf")) { enter_flat(); state = G_SHELF; card_open = 0; }
     else if (s && !strncmp(s, "run", 3)) { state = G_RUN; run_start(atoi(s + 3)); }
     else if (s && !strcmp(s, "momo")) { state = G_RUN; run_start(4); }
     else if (s && !strcmp(s, "foreman")) { state = G_RUN; run_start(8); }

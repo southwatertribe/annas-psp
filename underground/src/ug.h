@@ -44,6 +44,8 @@ void m_tram(float x, float z, float alpha);                                     
 void m_momo(float x, float y, float z, float yaw, float t, int pose, int flash); /* pose: 0 walk 1 windup 2 air 3 dead-swell */
 void m_lupe(float x, float z, float yaw, int sitting);
 void m_chispa(float x, float z, float yaw, float walk);
+void m_chispa_sit(float x, float y, float z, float yaw, float turn, float lean, int flags, float ember, float wag);   /* flags: 1 papirosa, 2 jaw open */
+void m_toffee_sit(float x, float y, float z, float yaw, float lean, float ear, int flags, float ember);              /* m_toffee_sill with a yaw */
 
 void fx_reset(void);
 void fx_dust(float x, float y, float z, int n, unsigned color);
@@ -83,7 +85,7 @@ int   world_to_screen(float x, float y, float z, float *sx, float *sy);
 #define C_GREY   RGB(120,112,108)
 
 /* ---------- audio.c ---------- */
-enum { S_DIG, S_BITE, S_HIT, S_SQUEAK, S_PICK, S_HURT, S_BARK, S_UI, S_HATCH, S_MEOW, S_BOOM, S_SNIFF, S_BUY, S_MATCH, S_PUFF, S_HOWL, S_STEAM, S_CLANK, S_SPLASH, S_BELL, S_WHISTLE, S_STAMP, S_CRACK, S_SWISH, S_LANTERN, S_ROAR, S_FOUND, S_CRUNCH, S_THUD, S_POP, S_COUNT };
+enum { S_DIG, S_BITE, S_HIT, S_SQUEAK, S_PICK, S_HURT, S_BARK, S_UI, S_HATCH, S_MEOW, S_BOOM, S_SNIFF, S_BUY, S_MATCH, S_PUFF, S_HOWL, S_STEAM, S_CLANK, S_SPLASH, S_BELL, S_WHISTLE, S_STAMP, S_CRACK, S_SWISH, S_LANTERN, S_ROAR, S_FOUND, S_CRUNCH, S_THUD, S_POP, S_HUH, S_COUNT };
 enum { MUS_NONE, MUS_FLAT, MUS_CELLAR, MUS_MOMO, MUS_RADIO, MUS_PIPES, MUS_FOREMAN, MUS_METRO, MUS_CHIEF, MUS_ICE, MUS_ATAMAN, MUS_GARDEN, MUS_BOILER };
 void music_heat(float h);        /* 0..1: how far the boiler-room track has built up */
 void snd_init(void);
