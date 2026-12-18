@@ -1,0 +1,18 @@
+# PSP build:  make -f Makefile.psp     (needs the pspdev toolchain: PSPDEV set and $PSPDEV/bin on your PATH)
+# Produces EBOOT.PBP. Copy it to the stick as  ms0:/PSP/GAME/UNDERGROUND/EBOOT.PBP
+# Anna's copy, without the developer menu:  make -f Makefile.psp clean && make -f Makefile.psp DEV=0
+DEV ?= 1
+TARGET = underground
+OBJS = src/main.o src/game.o src/run.o src/level.o src/draw.o src/audio.o src/save.o src/plat_psp.o src/r3d_gu.o src/dev.o src/things.o
+
+INCDIR = src
+CFLAGS = -O2 -G0 -Wall -Wno-misleading-indentation -std=gnu99 -DUG_DEV=$(DEV)
+LIBS = -lpspgum -lpspgu -lpspaudiolib -lpspaudio -lpsppower -lm
+
+BUILD_PRX = 1
+EXTRA_TARGETS = EBOOT.PBP
+PSP_EBOOT_TITLE = Toffee Underground
+PSP_EBOOT_ICON = ICON0.PNG
+
+PSPSDK = $(shell psp-config --pspsdk-path)
+include $(PSPSDK)/lib/build.mak

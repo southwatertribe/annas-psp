@@ -1,0 +1,7 @@
+# Desktop test build (macOS or Linux):  make -f Makefile.desktop && ./underground
+DEV ?= 1
+CFLAGS = -DUG_DEV=$(DEV) -O2 -Wall -Wno-misleading-indentation -Wno-unused-result $(shell sdl2-config --cflags)
+LIBS = $(shell sdl2-config --libs) -lm
+SRC = $(wildcard src/*.c)
+underground: $(SRC) src/*.h
+	$(CC) $(CFLAGS) -o $@ $(SRC) $(LIBS)
