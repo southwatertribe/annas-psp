@@ -11,9 +11,9 @@ int dev_god, dev_oil, dev_speed;                                                
 enum { D_PRESET, D_CIGS, D_MOVES, D_TOOLS, D_PERMITS, D_SKATE, D_GOD, D_OIL, D_SPEED, D_MUTE, D_GO, D_SAVE, D_LOAD, D_CLOSE, D_COUNT };
 static int row, preset, go, slot = 1; static float msg_t; static char msg[48];
 #define N_PRESET 17
-#define N_GO 27
+#define N_GO 32
 static const char *presets[N_PRESET] = { "Brand new (wipe)", "Met Lupe", "Ready for Momo", "Cellar cleared", "Met Greg", "Ready for Foreman", "Pipes cleared", "Met Mercedes", "Ready for Inspector", "Metro cleared", "Met Sammy", "Ready for Ataman", "Ice cleared", "Met Anna", "Ready for Chairman", "Game finished", "Everything found" };
-static const char *gos[N_GO] = { "The flat", "Cellar floor 1", "Cellar floor 2", "Cellar floor 3", "Momo", "Pipes floor 1", "Pipes floor 2", "Pipes floor 3", "The Foreman", "Metro floor 1", "Metro floor 2", "Metro floor 3", "The Chief Inspector", "Ice floor 1", "Ice floor 2", "Ice floor 3", "The Ice Ataman", "Garden floor 1", "Garden floor 2", "Garden floor 3", "The Chairman", "Window smoke", "Drain slide", "Handcar ride", "Ice slide", "The dive", "The ending" };
+static const char *gos[N_GO] = { "The flat", "Cellar floor 1", "Cellar floor 2", "Cellar floor 3", "Momo", "Pipes floor 1", "Pipes floor 2", "Pipes floor 3", "The Foreman", "Metro floor 1", "Metro floor 2", "Metro floor 3", "The Chief Inspector", "Ice floor 1", "Ice floor 2", "Ice floor 3", "The Ice Ataman", "Garden floor 1", "Garden floor 2", "Garden floor 3", "The Chairman", "Window smoke", "Drain slide", "Handcar ride", "Ice slide", "The dive", "The ending", "Momo's entrance", "Foreman's entrance", "Chief's entrance", "Ataman's entrance", "Chairman's entrance" };
 static const int tool_bits[5] = { UP_LAMP1, UP_SHOVEL1, UP_BOOTS, UP_LAMP2, UP_SHOVEL2 };       /* the order the row hands them out in */
 static int tool_count(void) { int n = 0; for (int i = 0; i < 5; i++) if (sv.upgrades & tool_bits[i]) n++; return n; }
 static const int move_bits[4] = { UP_COMBO, UP_POUNCE, UP_DODGE, UP_CHARGE }, permit_bits[4] = { UP_PERMIT, UP_WAIVER, UP_PASS, UP_NIGHT }, skate_bits[4] = { UP_ICEDASH, UP_JUMP, UP_SPIN, UP_KICK };
@@ -72,7 +72,7 @@ int dev_update(float dt) {                                                  /* r
     case D_OIL: if (ok || (in.pressed & (B_LEFT | B_RIGHT))) { dev_oil ^= 1; sfx(S_UI); } break;
     case D_SPEED: if (ok || (in.pressed & (B_LEFT | B_RIGHT))) { dev_speed ^= 1; sfx(S_UI); } break;
     case D_MUTE: if (ok || (in.pressed & (B_LEFT | B_RIGHT))) { dev_mute ^= 1; music_refresh(); sfx(S_UI); } break;
-    case D_GO: if (in.pressed & (B_LEFT | B_RIGHT)) { go = (go + N_GO + lr) % N_GO; sfx(S_UI); } if (ok) { sfx(S_HATCH); game_dev_go(go); return 0; } break;
+    case D_GO: if (in.pressed & (B_LEFT | B_RIGHT)) { go = (go + N_GO + lr) % N_GO; sfx(S_UI); } if (ok) { sfx(S_HATCH); game_dev_go(go >= 27 ? go + 1 : go); return 0; } break;
     case D_SAVE: case D_LOAD: { char p[64];
         if (in.pressed & (B_LEFT | B_RIGHT)) { slot = (slot + 2 + lr) % 3 + 1; sfx(S_UI); }
         if (ok) { slot_path(p, slot); save_write();

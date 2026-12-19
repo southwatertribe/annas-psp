@@ -16,8 +16,11 @@ ms0:/
 │   │   ├── sfx/*.wav            sounds (missing ones are just silent)
 │   │   ├── config.txt           settings you write
 │   │   ├── save.txt             written by the launcher
-│   │   ├── photos/              her photos
-│   │   └── letters/             your letters
+│   │   ├── photos/              her photos (Toffee Underground adds "7x Name.png" when she reaches a moment)
+│   │   ├── letters/             your letters (the game adds "90 From Danny.txt" after the ending)
+│   │   ├── underground_scenes.txt   written by the game: `total 12`, then `id|Title` per cutscene seen
+│   │   └── underground_play.txt     written by the launcher: one scene id; the game reads it, deletes it,
+│   │                                plays that scene, then quits back to the launcher
 │   └── SAVEDATA/ARK_01234/
 │       ├── VBOOT.PBP            the launcher, started by ARK at power-on
 │       ├── VBOOT_ARKMENU.PBP    ARK's original menu, kept as a backup
@@ -39,8 +42,8 @@ her_game_unlock 2027-02-14
 | Key | Effect |
 | --- | --- |
 | `name` | The name in the greeting, on the boot screen and in About. Defaults to Anna. |
-| `her_game` | Path to the game you make for her. It's then left off the normal shelf. |
-| `her_game_unlock` | From this date on, home line 06 turns from "・・・ coming soon" into "For you" with a 愛 stamp and launches `her_game`. Without a date it stays locked. |
+| `her_game` | Path to Toffee Underground. Default `ms0:/PSP/GAME/UNDERGROUND/EBOOT.PBP`. Left off the normal shelf; home line 06 "Toffee Underground" launches it (always open since 2026-12-18). |
+| `her_game_unlock` | No longer used. |
 
 To add a setting: add a field to `Data` in `data.h`, then one `else if (!strcmp(line, "mykey"))` branch in
 `load_config()`.
@@ -55,6 +58,7 @@ hat 1                                    Closet: index into HATS[] (none, beret,
 fav ms0:/ISO/Patapon.iso                 △ favourites, one line each
 played 20802 ms0:/ISO/Patapon.iso        last played, as a day number (days since 1970)
 resume 0 3                               only right after launching a game: tab and row to come back to
+                                         (tab -2 = the Cutscenes page, row = the scene)
 ```
 
 ## How games are found

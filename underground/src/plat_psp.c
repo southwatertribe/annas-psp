@@ -56,4 +56,5 @@ void plat_audio_start(void (*mix)(short *, int)) {
     g_mix = mix; pspAudioInit(); pspAudioSetChannelCallback(0, audio_cb, 0);
 }
 const char *plat_save_path(void) { return "save.txt"; }   /* next to EBOOT.PBP */
+void plat_quit(void) { sceKernelExitGame(); }
 #endif

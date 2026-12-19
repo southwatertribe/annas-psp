@@ -28,7 +28,10 @@ typedef struct {
     char *body;              /* loaded when opened */
 } Letter;
 
+typedef struct { char id[32], title[64]; } Cut;   /* a cutscene from Toffee Underground she has seen */
+
 #define MAX_GAMES 256
+#define MAX_CUTS 32
 #define MAX_PHOTOS 48
 #define MAX_LETTERS 32
 
@@ -39,6 +42,7 @@ typedef struct {
     Game games[MAX_GAMES]; int ngames;
     Photo photos[MAX_PHOTOS]; int nphotos;
     Letter letters[MAX_LETTERS]; int nletters;
+    Cut cuts[MAX_CUTS]; int ncuts, cuts_total;   /* from underground_scenes.txt, written by the game */
     /* saved state */
     int scarf, hat;
     int resume, resume_tab, resume_idx;
@@ -54,6 +58,8 @@ void data_mark_played(Game *g);
 void game_icon(Game *g);       /* loads ICON0 into g->icon on first call */
 void photo_load(Photo *p);
 void letter_body(Letter *l);
-int  games_in_tab(int tab, Game **out, int max); /* filtered list for a tab, her game last */
+int  games_in_tab(int tab, Game **out, int max); /* filtered list for a tab */
+void data_play_cut(int i);     /* ask Toffee Underground to replay cutscene i (it reads underground_play.txt), come back to Cutscenes after */
+int  her_game_present(void);   /* Toffee Underground's EBOOT is on the stick */
 
 #endif

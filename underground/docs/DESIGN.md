@@ -35,7 +35,7 @@ Five neighbours, one per layer, most of them real people in disguise. Each has a
 - Arc: “Dogs don’t open hatches, mija.” She tests Toffee, hands her a cigarette without thinking, and finally admits “Best dog I ever met.”
 - Job: trainer. Sells combat moves for cigarettes.
 - Lost things: whistle, photo with her ex (on getting it back: “…Bitch.” She pockets it anyway), champion ribbon, stud book, and her puppy Chispa.
-- Guardian: **Momo**, the rats’ boss cat, who holds Chispa. A Maine Coon (Danny, 2026-12-17): black and grey with silver flecks, white muzzle, chin, chest and belly, green eyes, tall tufted ears, a big ruff and a plumed tail.
+- Guardian: **Momo**, the rats’ boss cat, who holds Chispa. A Maine Coon (Danny, 2026-12-17): black and grey with silver flecks, white muzzle, chin, chest and belly, green eyes, tall tufted ears, a big ruff and a plumed tail. **His entrance** (Danny, 2026-12-18; every guardian is to get one): a tilted camera creeps in on Chispa crying in her cage, a shadow, Momo drops in and the room jolts, he hisses, time almost stops mid-hiss, the room goes dark around him and MOMO is clawed across a slanted title card ("HE'S A DICK", Danny's words). Then his two lines and the fight. ○ skips it.
 
 **Greg, apt 1A (Old Pipes).** Based on Anna’s dad, Grish, a heavy-set handyman. He is Greg everywhere in the game: dialogue, name tag, shop, credits. The only place "GRISH" appears is the name patch drawn on his dialogue portrait (Danny, Dec 17, change #23). Night-shift boiler man in a stretched work vest, thermos under his arm, chain-smoker.
 
@@ -226,3 +226,6 @@ Also tracked in `CHANGES.md`.
 
 - [x] Lost things list: the 23 named ones are the full set (the 80 target was dropped 2026-12-18).
 - [ ] Which techno track (or original) for the boiler-room finale.
+
+## Guardian entrances (changes #38, #39)
+Each guardian has a ~9 s entrance the first time Toffee reaches their room (not on the night shift): slow camera, a heavy landing, a hiss/roar, slow-mo with the room darkened around them, then a slanted title card. Cards: MOMO "HE'S A DICK"; FOREMAN "UNION RAT"; CHIEF INSPECTOR (no subtitle, paper-stamp style); ICE ATAMAN "BIG HAT. BIGGER DRILL."; CHAIRMAN "KILL THIS BITCH". ○ skips. Each is a launcher cutscene (photos 75-79).

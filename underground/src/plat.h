@@ -12,4 +12,5 @@ float plat_dt(void);                /* seconds the last frame really took (1/60 
 void plat_present(void);            /* show the finished frame, wait for the next 1/60 s */
 void plat_audio_start(void (*mix)(short *stereo, int frames));   /* mix() is called from the sound thread, 44100 Hz */
 const char *plat_save_path(void);
+void plat_quit(void);               /* leave the game (on the PSP: back to the launcher or the XMB) */
 #endif

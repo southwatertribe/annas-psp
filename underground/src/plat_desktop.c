@@ -73,7 +73,9 @@ int plat_poll(Input *in) {
     return 1;
 }
 float plat_dt(void) { return 1.0f / 60.0f; }
+void lantern_snap(const unsigned *px, int stride); int lantern_snap_wanted(void);
 void plat_present(void) {
+    if (lantern_snap_wanted()) lantern_snap(r_soft_pixels(), SCR_W);       /* a photo for the launcher */
     if (script) return;
     SDL_UpdateTexture(tex, 0, r_soft_pixels(), SCR_W * 4);
     SDL_RenderClear(ren); SDL_RenderCopy(ren, tex, 0, 0); SDL_RenderPresent(ren);
@@ -90,4 +92,5 @@ void plat_audio_start(void (*mix)(short *, int)) {
     if (SDL_OpenAudio(&want, 0) == 0) SDL_PauseAudio(0);
 }
 const char *plat_save_path(void) { return "save.txt"; }
+void plat_quit(void) { exit(0); }
 #endif

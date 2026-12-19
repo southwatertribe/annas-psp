@@ -91,6 +91,7 @@ Built 2026-12-17 (change #16). `[~]` = built and checked on the desktop build, w
 - [ ] Mercedes' special permits as post-game challenge
 - [x] All lost things on the shelf, each with a card (23; Danny dropped the 80 target 2026-12-18)
 - [ ] Stamps sent to the launcher's stamp book
-- [ ] Launcher line 06 opens the game
+- [x] Launcher line 06 opens the game (change #37)
+- [x] Guardian entrance cutscenes: all five (Momo #38, Foreman, Chief Inspector, Ataman, Chairman #39); PSP playtest pending
 - [~] Personal bests screen (the records page, milestone 5)
 - [ ] Hand-drawn portraits for every neighbour, final music pass

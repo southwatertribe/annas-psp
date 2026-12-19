@@ -42,6 +42,7 @@ int plat_init(void) {
     return 0;
 }
 int plat_is_psp(void) { return 1; }
+unsigned plat_ms_now(void) { return (unsigned)(sceKernelGetSystemTimeWide() / 1000); }
 
 int plat_poll(int *pressed, Uint32 now) {
     SDL_Event e;

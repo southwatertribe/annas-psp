@@ -26,6 +26,7 @@ void d_box(float cx, float cy, float cz, float sx, float sy, float sz, unsigned 
 void d_box_glow(float cx, float cy, float cz, float sx, float sy, float sz, unsigned color);
 void d_billboard(float x, float y, float z, float size, unsigned color);
 void d_cam_set(float fov, const float eye[3], const float at[3]);   /* sets the 3D camera */
+extern float d_light_k;                                          /* multiplies the light on everything drawn after it is set (1 = normal) */
 
 void m_toffee_sill(float x, float y, float z, float lean, float ear, int flags, float ember);  /* flags: 1 papirosa, 2 paw up with a match, 4 match lit, 8 bark, 16 howl */  /* sat up on the windowsill, head out */
 void fx_smoke_ring(float x, float y, float z, float vx, float vy, float vz);
@@ -41,10 +42,10 @@ extern float m_anna_y;
 void m_anna(float x, float z, float yaw, int pose);                                  /* pose: 0 standing, 1 at her camera on its tripod, 2 sitting on the edge of the roof, 3 kneeling arms open, 4 kneeling holding Toffee */
 void m_stoker(float x, float y, float z, float yaw, float t, int pose, int flash, int rider);   /* the coal salamander. pose: 0 crawl 1 breathing in 2 tail raised 3 dazzled 4 asleep; rider: the Chairman is on its back */
 void m_tram(float x, float z, float alpha);                                         /* the ghost trolley (draw in blend mode 1) */
-void m_momo(float x, float y, float z, float yaw, float t, int pose, int flash); /* pose: 0 walk 1 windup 2 air 3 dead-swell */
+void m_momo(float x, float y, float z, float yaw, float t, int pose, int flash); /* pose: 0 walk 1 windup 2 air 3 dead-swell 4 hissing */
 void m_lupe(float x, float z, float yaw, int sitting);
 void m_chispa(float x, float z, float yaw, float walk);
-void m_chispa_sit(float x, float y, float z, float yaw, float turn, float lean, int flags, float ember, float wag);   /* flags: 1 papirosa, 2 jaw open */
+void m_chispa_sit(float x, float y, float z, float yaw, float turn, float lean, int flags, float ember, float wag);   /* flags: 1 papirosa, 2 jaw open, 4 crying */
 void m_toffee_sit(float x, float y, float z, float yaw, float lean, float ear, int flags, float ember);              /* m_toffee_sill with a yaw */
 
 void fx_reset(void);
@@ -65,6 +66,8 @@ void fx_draw_blend(void);
 void fx_draw_2d(void);          /* popups; needs the 3D camera of this frame */
 
 void  ui_rect(float x, float y, float w, float h, unsigned color);
+void  ui_quad(const float p[4][2], unsigned color);                  /* any four corners */
+void  ui_slash(float x0, float y0, float x1, float y1, float w, unsigned color);   /* a tapered stroke, like a claw mark */
 void  ui_frame(float x, float y, float w, float h, unsigned fill, unsigned border);
 float ui_text(float x, float y, const char *s, unsigned color);          /* returns the x after the text */
 float ui_text_s(float x, float y, const char *s, unsigned color, float scale);
@@ -85,7 +88,7 @@ int   world_to_screen(float x, float y, float z, float *sx, float *sy);
 #define C_GREY   RGB(120,112,108)
 
 /* ---------- audio.c ---------- */
-enum { S_DIG, S_BITE, S_HIT, S_SQUEAK, S_PICK, S_HURT, S_BARK, S_UI, S_HATCH, S_MEOW, S_BOOM, S_SNIFF, S_BUY, S_MATCH, S_PUFF, S_HOWL, S_STEAM, S_CLANK, S_SPLASH, S_BELL, S_WHISTLE, S_STAMP, S_CRACK, S_SWISH, S_LANTERN, S_ROAR, S_FOUND, S_CRUNCH, S_THUD, S_POP, S_HUH, S_COUNT };
+enum { S_DIG, S_BITE, S_HIT, S_SQUEAK, S_PICK, S_HURT, S_BARK, S_UI, S_HATCH, S_MEOW, S_BOOM, S_SNIFF, S_BUY, S_MATCH, S_PUFF, S_HOWL, S_STEAM, S_CLANK, S_SPLASH, S_BELL, S_WHISTLE, S_STAMP, S_CRACK, S_SWISH, S_LANTERN, S_ROAR, S_FOUND, S_CRUNCH, S_THUD, S_POP, S_HUH, S_WHINE, S_HISS, S_SLAM, S_SCRATCH, S_SLOWMO, S_COUNT };
 enum { MUS_NONE, MUS_FLAT, MUS_CELLAR, MUS_MOMO, MUS_RADIO, MUS_PIPES, MUS_FOREMAN, MUS_METRO, MUS_CHIEF, MUS_ICE, MUS_ATAMAN, MUS_GARDEN, MUS_BOILER };
 void music_heat(float h);        /* 0..1: how far the boiler-room track has built up */
 void snd_init(void);
@@ -117,7 +120,8 @@ typedef struct {
     int anna, chair_dead, anna_thanks, ending_seen, card_given;   /* anna: scenes with Anna at her tripod; anna_thanks: she is home */
     int lamp_col, night_shift, ns_clear;              /* lamp colour in use (0 plain, 1 rose, 2 teal, 3 gold); night shift on; bit per guardian beaten on the night shift */
     int best_time[5];                                  /* fastest dig that ended with each guardian down, in seconds (0 = never) */
-    int merc, chief_dead, merc_thanks, night_on;   /* merc: scenes with Mercedes; night_on: her night permit is in force */
+    int merc, chief_dead, merc_thanks, night_on;
+    int scenes;                                        /* bit per SC_*: cutscenes seen (listed in the launcher) */   /* merc: scenes with Mercedes; night_on: her night permit is in force */
 } Save;
 extern Save sv;
 void save_load(void);
@@ -176,6 +180,8 @@ void run_next_floor(int perk);      /* called after the pocket-item choice */
 void run_update(float dt);
 void run_draw(void);
 void run_music(void);                /* play the right track for the floor she is on */
+void run_dev_boss_intro(int who);       /* play Momo's entrance (developer menu, the launcher's replay) */
+void run_dev_reunion(void);          /* the launcher replays the reunion */
 void run_dev_slide(int kind);        /* developer menu: play the drain slide (1), the handcar ride (2), the slide down the frozen stairs (3) or the dive under the ice (4) */
 
 /* ---------- game.c: screens around the run (title, flat, shop, dialogue, summaries) ---------- */
@@ -203,4 +209,16 @@ int dev_update(float dt);
 void dev_draw(void);
 void game_dev_go(int where);          /* 0 flat, 1-20 that floor (4 Momo, 8 Foreman, 12 Chief Inspector, 16 Ice Ataman, 20 Chairman), 21 window smoke, 22 the drain slide, 23 the handcar ride, 24 the ice slide, 25 the dive, 26 the ending */
 #define N_LINES(a) ((int)(sizeof(a) / sizeof((a)[0])))
+/* lantern.c: sharing with the Lantern launcher (cutscenes it can replay, photos, the letter) */
+enum { SC_INTRO, SC_WINDOW, SC_CHISPA, SC_DRAIN, SC_HANDCAR, SC_ICECHUTE, SC_DIVE, SC_REUNION, SC_HEAT, SC_ROOF, SC_LETTER, SC_CREDITS, SC_MOMO, SC_FOREMAN, SC_CHIEF, SC_ATAMAN, SC_CHAIRMAN, SCENE_COUNT };
+typedef struct { const char *id, *title; } Scene;
+extern const Scene scenes[SCENE_COUNT];
+extern int ug_replay;                     /* the scene the launcher asked to replay, or -1 */
+void lantern_sync(void);                  /* at start: write the list of seen scenes, back-fill from older saves */
+void lantern_scene(int id);               /* she has seen this one */
+int  lantern_play_request(void);          /* the scene the launcher asked for (and forget the request), or -1 */
+void lantern_photo(const char *name);     /* save this frame to the launcher's photos, once ever */
+void lantern_snap(const unsigned *px, int stride);
+int  lantern_snap_wanted(void);
+void lantern_letter(void);                /* put the ending's letter in the launcher's letters, once */
 #endif

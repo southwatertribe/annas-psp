@@ -77,6 +77,6 @@ open(f'{le}/03.txt', 'w').write("title: Open on your birthday\nnote: on her birt
 open(f'{L}/config.txt', 'w').write("# Lantern Market settings\nname Anna\n")
 # the launcher's own files, as on the real stick
 repo = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-shutil.copy(os.path.join(repo, 'data', 'font.ttf'), L)
+shutil.copy(os.path.join(repo, 'data', 'font.bin'), L)
 shutil.copytree(os.path.join(repo, 'data', 'sfx'), os.path.join(L, 'sfx'), dirs_exist_ok=True)
 print('test stick ready in', ms)

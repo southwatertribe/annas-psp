@@ -112,6 +112,9 @@ Set these before `./underground`, for example `UG_START=momo UG_GOD=1 ./undergro
 | `UG_SEED=7` | Same floor layout every time |
 | `UG_VIEW=momo` | Show one model on a turntable (left/right to turn, □ for its poses), with Toffee for scale |
 | `UG_WARP=bench`, `hatch`, `lost` (the floor's lost thing), `drain`, `vent`, `rats`, `rat3` (plumber), `rat4` (valve rat), `rat5` (inspector), `rat6` (busker), `rat7` (ice fisher), `rat8` (sled rat), `track`, `arch`, `turn` (the Chief's turnstiles), `hole` (the Ataman's hole), `rat9` (clerk), `rat10` (stoker), `lantern`, `chair` (the Chairman already losing), `daze` (all four lanterns lit), `momo`, `foreman`, `chief`, `ataman`, `valve` | Start a floor next to that thing (`momo`, `foreman`, `chief` and `ataman` skip to the end of the fight, `valve` sends the Foreman to the main valve) |
+| `UG_START=foremanintro` / `chiefintro` / `atamanintro` / `chairintro` | The other four guardians' entrance cutscenes (see change #39) |
+| `UG_START=momointro` | Momo's entrance cutscene, whatever the save says (`UG_START=momo` plays it too while he is alive) |
+| `UG_LANTERN=/tmp/lan/` | Desktop: folder that stands in for ms0:/PSP/LANTERN/ (scenes list, photos, letter, play request) |
 | `UG_SCRIPT="w60,s:title"` | Run without a window and save screenshots (see `tools/shoot.sh`) |
 
 ## Not in this slice yet

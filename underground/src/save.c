@@ -14,7 +14,7 @@ static struct { const char *name; int *v; } fields[] = {
     {"sammy", &sv.sammy}, {"ataman_dead", &sv.ataman_dead}, {"sammy_thanks", &sv.sammy_thanks},
     {"anna", &sv.anna}, {"chair_dead", &sv.chair_dead}, {"anna_thanks", &sv.anna_thanks}, {"ending_seen", &sv.ending_seen},
     {"card_given", &sv.card_given}, {"lamp_col", &sv.lamp_col}, {"night_shift", &sv.night_shift}, {"ns_clear", &sv.ns_clear},
-    {"best_time0", &sv.best_time[0]}, {"best_time1", &sv.best_time[1]}, {"best_time2", &sv.best_time[2]}, {"best_time3", &sv.best_time[3]}, {"best_time4", &sv.best_time[4]}, {0, 0} };
+    {"best_time0", &sv.best_time[0]}, {"best_time1", &sv.best_time[1]}, {"best_time2", &sv.best_time[2]}, {"best_time3", &sv.best_time[3]}, {"best_time4", &sv.best_time[4]}, {"scenes", &sv.scenes}, {0, 0} };
 
 void save_load(void) {
     memset(&sv, 0, sizeof sv);
@@ -25,6 +25,7 @@ void save_load(void) {
     fclose(f);
 }
 void save_write(void) {
+    if (ug_replay >= 0) return;                                             /* replaying a scene for the launcher: hands off the save */
     FILE *f = fopen(plat_save_path(), "w"); if (!f) return;
     for (int i = 0; fields[i].name; i++) fprintf(f, "%s %d\n", fields[i].name, *fields[i].v);
     fclose(f);

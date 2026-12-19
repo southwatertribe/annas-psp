@@ -40,3 +40,4 @@ Danny wants the dialogue "less cheesy and more like I wrote it" (2026-12-17). Th
 ## Lines he rejected, and why
 
 (none yet)
+- Dialogue (Danny, 2026-12-18): Chief and Chairman intro lines made drier/adult, Borderlands-style (L_CHIEF_IN, L_CHAIR_IN in run.c). Keep box text under ~70 chars (2 lines).

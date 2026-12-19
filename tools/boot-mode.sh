@@ -121,12 +121,12 @@ set_launcher() {  # rewrite (or add) the "always, launcher, X" line, keeping eve
 need_build() {
   [ -f "$DIST_VBOOT" ] || fail "No build found at dist/VBOOT.PBP. Run: make && tools/package.sh"
   is_lantern "$DIST_VBOOT" || fail "dist/VBOOT.PBP doesn't look like Lantern Market. Rebuild with: make && tools/package.sh"
-  [ -f "$DIST_LANTERN/font.ttf" ] || fail "dist/stick is incomplete. Run: tools/package.sh"
+  [ -f "$DIST_LANTERN/font.bin" ] || fail "dist/stick is incomplete. Run: tools/package.sh"
 }
 
 copy_support_files() {  # the launcher's font and sounds; never touches config, save, photos or letters
   mkdir -p "$LANTERN/sfx" "$LANTERN/photos" "$LANTERN/letters"
-  cp "$DIST_LANTERN/font.ttf" "$LANTERN/font.ttf"
+  cp "$DIST_LANTERN/font.bin" "$LANTERN/font.bin"
   cp "$DIST_LANTERN"/sfx/*.wav "$LANTERN/sfx/"
   [ -f "$LANTERN/config.txt" ] || cp "$DIST_LANTERN/config.txt" "$LANTERN/config.txt"
 }
@@ -153,8 +153,8 @@ status() {
     else say "VBOOT.PBP:        Lantern Market (differs from dist/VBOOT.PBP: run 'update' to copy the latest)"; fi
   else say "VBOOT.PBP:        ARK's own menu"; fi
   [ -f "$BACKUP" ] && say "Backup:           VBOOT_ARKMENU.PBP (ARK's menu) is kept" || say "Backup:           none"
-  if [ -f "$LANTERN/font.ttf" ]; then say "PSP/LANTERN:      font ok, $(ls "$LANTERN"/photos 2>/dev/null | grep -v '^\._' | wc -l | tr -d ' ') photos, $(ls "$LANTERN"/letters 2>/dev/null | grep -v '^\._' | wc -l | tr -d ' ') letters"
-  else say "PSP/LANTERN:      MISSING font.ttf (Lantern can't start without it; 'on' and 'update' copy it)"; fi
+  if [ -f "$LANTERN/font.bin" ]; then say "PSP/LANTERN:      font ok, $(ls "$LANTERN"/photos 2>/dev/null | grep -v '^\._' | wc -l | tr -d ' ') photos, $(ls "$LANTERN"/letters 2>/dev/null | grep -v '^\._' | wc -l | tr -d ' ') letters"
+  else say "PSP/LANTERN:      MISSING font.bin (Lantern can't start without it; 'on' and 'update' copy it)"; fi
 }
 
 trap 'printf "Error: something failed while writing to the stick (see above).\nIf the PSP left USB mode or the stick was unplugged, reconnect it and run the same command again.\n" >&2' ERR

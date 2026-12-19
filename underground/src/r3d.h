@@ -14,6 +14,7 @@ void r_init(void);
 void r_begin(unsigned clear);                 /* start a frame */
 void r_end(void);                             /* finish the frame (the platform presents it) */
 void r_camera(float fov_deg, const float eye[3], const float at[3]);   /* 3D mode: depth test + fog on */
+extern float r_roll;                          /* tilts the next r_camera about its view axis (radians; 0 = level). For cutscenes */
 void r_fog(float near_d, float far_d, unsigned color);
 void r_2d(void);                              /* screen-space mode: x 0..480, y 0..272, no depth, no fog */
 int  r_tex_create(int w, int h, const unsigned *rgba);   /* sizes must be powers of two; returns a handle */

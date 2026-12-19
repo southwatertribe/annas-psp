@@ -235,11 +235,6 @@ static void scan_games(void) {
         closedir(d);
     }
     qsort(D.games, D.ngames, sizeof(Game), cmp_game);
-    /* the locked "made for you" slot always sits last */
-    if (D.ngames < MAX_GAMES) {
-        Game *g = &D.games[D.ngames++]; memset(g, 0, sizeof *g);
-        g->locked = 1; g->tab = -1; strcpy(g->title, "For you, later");
-    }
 }
 
 int games_in_tab(int tab, Game **out, int max) {
@@ -358,6 +353,27 @@ static void load_config(void) {
     }
     fclose(f);
 }
+static void default_her_game(void) {   /* home line 06: Toffee Underground, unless config.txt names another path */
+    if (!D.her_game[0]) path_join(D.her_game, sizeof D.her_game, plat_ms(), "PSP/GAME/UNDERGROUND/EBOOT.PBP");
+}
+int her_game_present(void) { struct stat st; return stat(D.her_game, &st) == 0; }
+
+/* ---------- cutscenes: Toffee Underground lists the ones she has seen ---------- */
+static void scan_cuts(void) {
+    char p[512]; path_join(p, sizeof p, plat_root(), "underground_scenes.txt");
+    D.ncuts = 0; D.cuts_total = 12;
+    FILE *f = fopen(p, "r"); if (!f) return;
+    char line[160];
+    while (fgets(line, sizeof line, f)) {
+        trim(line);
+        if (!strncmp(line, "total ", 6)) { D.cuts_total = atoi(line + 6); continue; }
+        char *bar = strchr(line, '|'); if (!bar || D.ncuts >= MAX_CUTS) continue; *bar = 0;
+        Cut *c = &D.cuts[D.ncuts++];
+        snprintf(c->id, sizeof c->id, "%s", line); snprintf(c->title, sizeof c->title, "%s", bar + 1);
+    }
+    fclose(f);
+    if (D.cuts_total < D.ncuts) D.cuts_total = D.ncuts;
+}
 
 static void load_save(void) {
     char p[512]; path_join(p, sizeof p, plat_root(), "save.txt");
@@ -391,6 +407,15 @@ void data_save(void) {
     fclose(f);
 }
 
+void data_play_cut(int i) {
+    if (i < 0 || i >= D.ncuts) return;
+    char p[512]; path_join(p, sizeof p, plat_root(), "underground_play.txt");
+    FILE *f = fopen(p, "w"); if (f) { fprintf(f, "%s\n", D.cuts[i].id); fclose(f); }
+    save_resume = 1; save_tab = -2; save_idx = i;   /* tab -2: come back to the Cutscenes page */
+    data_save();
+    save_resume = 0;
+}
+
 void data_mark_played(Game *g) {
     extern int ui_games_tab, ui_games_sel;
     g->played = today_stamp();
@@ -402,6 +427,8 @@ void data_mark_played(Game *g) {
 void data_load(void) {
     memset(&D, 0, sizeof D);
     load_config();
+    default_her_game();
+    scan_cuts();
     scan_games();
     scan_photos();
     scan_letters();

@@ -48,7 +48,7 @@ text_vert(x, y, "十二月十五日", 16, WASHI, 1, 2.4f); // top-to-bottom, for
 wrap(text, size, max_width, buf, sizeof buf, lines, max_lines);  // split into lines that fit, returns the count
 ```
 
-How it's done: each distinct (text, size) is rendered once by SDL_ttf into a white image, cached (512 entries), and
+How it's done: each distinct (text, size) is put together once from the baked glyphs in `font.bin` into a white image, cached (512 entries), and
 tinted to the requested colour when drawn. So drawing the same words every frame is cheap. Letter spacing above 0
 draws one character at a time.
 
@@ -57,8 +57,8 @@ The characters **◀ ▶** aren't in the font, so `text()` draws them as small t
 ## The font
 
 [DotGothic16](https://fonts.google.com/specimen/DotGothic16) (SIL Open Font License) is a dot-matrix gothic drawn on a
-16-pixel grid. It only looks sharp at **16, 32, 48…** At other sizes `gfx.c` renders it at the next multiple of 16
-and shrinks it smoothly. The design uses sizes 8, 12, 16 and 32.
+16-pixel grid. It only looks sharp at **16 and 32**. Smaller sizes are drawn from the 16 px glyphs and shrunk
+smoothly (sizes above 32 would be the 32 px glyphs scaled up). The design uses sizes 8, 12, 16 and 32.
 
 `data/font.ttf` is a **cut-down copy** (44 KB instead of 1.9 MB) holding only ASCII, accented Latin letters, and the
 Japanese characters and symbols the launcher uses. **A character that isn't in the cut draws as nothing.**
@@ -66,13 +66,26 @@ To use a new one (say 春 for a spring greeting):
 
 1. Add it to the `EXTRA` string in `tools/make_font.py`.
 2. Run `python3 tools/make_font.py`. It warns if DotGothic16 doesn't have the character at all.
-3. Copy the new `data/font.ttf` to `PSP/LANTERN/font.ttf` on the stick.
+3. Run `tools/bake_font.sh` (needs SDL2_ttf and fontTools on the Mac). It renders every glyph at 16 and 32 px into
+   `data/font.bin`, checks that strings drawn from the baked glyphs match SDL_ttf pixel for pixel, and packs it.
+4. Copy the new `data/font.bin` to `PSP/LANTERN/font.bin` on the stick (`tools/package.sh` and `boot-mode.sh` do).
+
+Why baked (2026-12-18): SDL_ttf pulled FreeType and HarfBuzz into the PSP file, about 2.3 MB that the PSP had to
+read on every power-on (it reads the stick at roughly 1.5 MB/s). The launcher no longer links SDL_ttf or SDL_mixer;
+`font.ttf` stays in `data/` only as the source for the bake.
+
+The font also holds one hand-drawn glyph, 🙂 (U+1F642, `smile_dot` in `make_font.py`), for the letter the game writes.
 
 ## Sounds
 
 The sounds are short WAV files in `data/sfx/`, made by `tools/make_sounds.py` (it synthesises a koto-like pluck, a
 glass chime, a paper slide and the little dog yip from sine and triangle waves, so there's nothing to license).
-`main.c` loads them at start from `PSP/LANTERN/sfx/` and plays them through SDL_mixer.
+`main.c` loads them from `PSP/LANTERN/sfx/` (the boot chime first, the rest during the intro) and mixes them itself
+(`mix_cb`, 12 voices at 3/4 volume). The WAVs are 22050 Hz mono; they are doubled to 44100 Hz stereo when loaded,
+which is much faster on the PSP than SDL's converter.
+
+Start-up timing: every start appends a line to `PSP/LANTERN/boot_log.txt` (ms from the PSP's restart to `main()`,
+then each step, and the slowest frame in the next 8 s). Toffee Underground adds its own line there too.
 
 | Sound | Plays when |
 | --- | --- |

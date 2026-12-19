@@ -40,7 +40,7 @@ Only one file per platform knows which one it's on.
 
 | File | What's inside |
 | --- | --- |
-| `src/main.c` | `main()`: starts SDL, opens a 480×272 window, loads sounds (`sfx()`), runs the loop at 60 frames a second. |
+| `src/main.c` | `main()`: starts SDL, opens a 480×272 window, loads sounds (`sfx()`, its own small mixer), runs the loop at 60 frames a second. |
 | `src/ui.c` | All screens. One `draw_*` and one `update_*` function per screen, plus the dachshund, the lantern panel and the back room. The biggest file and the one you'll edit most. |
 | `src/ui.h` | The sound list (`SFX_*`) and the three entry points `ui_init`, `ui_update`, `ui_draw`. |
 | `src/gfx.c/.h` | Drawing helpers and the colour palette (`INK`, `WASHI`, `TOM`…). Everything is drawn from triangles and cached text images. |
@@ -51,8 +51,8 @@ Only one file per platform knows which one it's on.
 | `src/sctrl_stubs.S` | Tells the PSP linker about the five ARK-4 functions we call. You won't need to touch it. |
 | `Makefile` | PSP build → `EBOOT.PBP`. |
 | `Makefile.linux` | Desktop build → `./lantern` (fine on a Mac despite the name). |
-| `data/` | Things copied onto the stick: `font.ttf`, `sfx/*.wav`, `config.txt`, plus `ICON0.PNG` (the icon shown in the XMB). |
-| `assets/DotGothic16.ttf` | The full font. `data/font.ttf` is a small cut of it (see GRAPHICS_AND_SOUND.md). |
+| `data/` | Things copied onto the stick: `font.bin` (the font, pre-rendered), `sfx/*.wav`, `config.txt`, plus `ICON0.PNG` (the icon shown in the XMB). |
+| `assets/DotGothic16.ttf` | The full font. `data/font.ttf` is a small cut of it, baked into `data/font.bin` (see GRAPHICS_AND_SOUND.md). |
 | `tools/` | Helper scripts: sounds, font, test memory stick, packaging, photo shrinking, screenshots. |
 | `docs/prototype.html` | The clickable browser prototype the design was approved from. Open it in a browser. |
 | `dist/` | Output of `tools/package.sh`: exactly what goes on the stick. `tools/deploy.sh` builds it and copies it over. |

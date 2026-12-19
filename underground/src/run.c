@@ -75,7 +75,7 @@ static const Line L_M4[] = { {5, "The Chief Inspector has the ticket hall. Peake
     {5, "Bring him down and I'll show him what an approval looks like."} };
 static const Line L_MREST[] = { {0, "Toffee rests on the bench. Mercedes reads a file. The radio plays something slow."} };
 static const Line L_CHIEF_IN[] = { {0, "The ticket hall. Turnstiles, a dead departures board, and a very large rat in a peaked cap."}, {6, "Papers."},
-    {6, "No papers. No permit. No muzzle. No lamp licence."}, {6, "DENIED."} };
+    {6, "No papers? Relax. We're just going to have a chat. In a van."}, {6, "DENIED."} };
 static const Line L_CHIEF_OUT[] = { {0, "The Chief Inspector is no more. His monocle rolls away across the tiles."}, {0, "Heels on the stairs. Mercedes steps over what is left of him and picks up the stamp."},
     {5, "Let me show you how it's done."}, {0, "She turns it over, inks it, and brings it down on the departures board. APPROVED."}, {0, "Far above, the radiators on the third floor begin to tick."} };
 static const Line L_Y1[] = { {0, "A frozen pond under the earth. Someone has swept a neat oval in the snow."}, {0, "A girl in a huge hoodie glides past backwards, earbuds in. She stops in a spray of ice."},
@@ -112,7 +112,7 @@ static const Line L_A4[] = { {9, "The Chairman of the Rat Committee sits in the 
     {9, "That's when you bite. Not before. Before, you'll just hurt your teeth."}, {0, "She turns the radio up. Four on the floor."}, {9, "Go on. I'm right behind you."} };
 static const Line L_AREST[] = { {0, "Toffee rests her chin on Anna's shoe. Anna cleans a lens. The radio plays something with a steady beat."} };
 static const Line L_CHAIR_IN[] = { {0, "The boiler room. Frost on the iron. In the dark, something long and blue uncoils."}, {10, "Order. Order!"},
-    {10, "Item one. Unauthorised dog. Item two. Unauthorised light."}, {10, "The Committee has voted. Unanimous. Stoker: remove her."} };
+    {10, "Item one: a dog. Item two: a lamp. Item three: this gets messy."}, {10, "All in favour? Me. Motion carried. Stoker: kill her."} };
 static const Line L_CHAIR_OUT[] = { {0, "The Stoker shakes itself like a wet dog. The Chairman goes up, turns over once, and comes down in the firebox."},
     {0, "The door swings shut on him. \"Point of ord—\""}, {0, "Boots on the iron stairs. Anna, camera bouncing on its strap, out of breath."}, {9, "You did it. Of course you did."},
     {0, "She unclips the lamp from Toffee's collar and holds the little flame to the pilot light."},
@@ -428,6 +428,7 @@ static struct { float x, y, z, t; } cs_heart[12];
 #define CS_PHOTO 7.4f                                                       /* when the shutter goes; the polaroid stays up until ○ */
 static float ease(float u) { if (u < 0) u = 0; if (u > 1) u = 1; return u * u * (3 - 2 * u); }
 static void reunion_start(int card) {
+    lantern_scene(SC_REUNION);
     cs_t = 0.001f; cs_card = card; cs_heart_n = 0; cs_pose = 1; cs_ayaw = 0; cs_ty = 0; music(MUS_NONE); prompt = 0; msg_t = 0;
 }
 static void reunion_place(void) {                                           /* under the black: put Toffee a few steps off, with a clear run at her */
@@ -437,6 +438,7 @@ static void reunion_place(void) {                                           /* u
     pl.x = cs_sx; pl.z = cs_sz; pl.yaw = atan2f(az - cs_sz, ax - cs_sx); pl.dash_t = 0; pl.kx = pl.kz = 0; cam_x = (pl.x + ax) * 0.5f; cam_z = (pl.z + az) * 0.5f;
 }
 static void reunion_end(void) {                                             /* straight into her first talk; the cutscene already showed who she is */
+    if (ug_replay >= 0) { plat_quit(); return; }
     float ax = lv.bench_x + 0.9f, az = lv.bench_z, dx = cs_sx - ax, dz = cs_sz - az, l = sqrtf(dx * dx + dz * dz) + 0.001f;
     cs_t = 0; cs_ty = 0; pl.x = ax + dx / l * 0.9f; pl.z = az + dz / l * 0.9f; pl.yaw = atan2f(-dz, -dx); music(MUS_RADIO);
     dialog(L_A1 + 1, N_LINES(L_A1) - 1, cs_card ? a1_card : a1_end); if (cs_card) sv.card_given = 1; sv.anna = 1; save_write();
@@ -467,6 +469,7 @@ static void reunion_update(float dt) {
         if (AT(5.2f) || AT(6.1f)) sfx(S_BARK); }
     for (int k = 0; k < cs_heart_n; k++) { cs_heart[k].t += dt; cs_heart[k].y += dt * 0.6f; }
     if (AT(CS_PHOTO)) { sfx(S_STAMP); sfx(S_LANTERN); }                    /* click */
+    if (AT(CS_PHOTO + 1.3f)) lantern_photo("70 Found you");
     if (t > CS_PHOTO + 0.8f && (in.pressed & B_CIRCLE)) { sfx(S_UI); reunion_end(); }
 #undef AT
 }
@@ -483,6 +486,267 @@ static void reunion_draw_2d(void) {
         if (u < 0.35f) ui_rect(0, 0, SCR_W, SCR_H, RGBA(255,255,255,(int)((1 - u / 0.35f) * 255)));
         if (u > 0.6f) ui_text_c(240, SCR_H - 38, "Found you.", C_SUMI);
         if (u > 0.9f && ((int)(g_time * 2) & 1)) ui_text(SCR_W - side - 22, SCR_H - 38, "○", C_TOMATO); }
+}
+/* ---------------- Momo's entrance ----------------
+   Played instead of the first two narrator lines when Toffee reaches the bottom of the Cellar and Momo is still alive (not on the night shift).
+   A tilted camera creeps in on Chispa crying in her cage; a shadow; Momo drops in front of it and the whole room jolts; he hisses, and mid-hiss
+   time all but stops, the room goes dark around him and his name is clawed across the screen. Then time snaps back and he says his two lines.
+   bi_t runs in real seconds; bi_st is the scene's own clock, which slows to 4% during the title card (particles and Momo's wobble use it).
+   ○ skips to the end of the card. */
+static unsigned sh(int a, int b);
+static float bi_t, bi_st, bi_dark, bi_hst;                                  /* bi_hst: the scene clock when the hiss began */
+#define BI_DROP 3.85f                                                       /* he comes into view */
+#define BI_LAND 4.15f
+#define BI_HISS 4.55f
+#define BI_SLOW 4.85f                                                       /* time winds down, the room darkens */
+#define BI_CARD 4.95f                                                       /* the title card starts */
+#define BI_GO   8.3f                                                        /* time snaps back */
+#define BI_END  9.0f
+#define BI_MX 15.5f                                                         /* where he lands: his usual place at the start of the fight */
+#define BI_MZ 7.5f
+static int bi_who;                                                           /* 0 Momo, 1 Foreman, 2 Chief, 3 Ataman, 4 Chairman */
+static float bx, by, bz, byaw, bi_pulse; static int bpose, bvis;            /* the other bosses' place and pose, worked out from the clock each frame */
+static const int BI_SC[5] = { SC_MOMO, SC_FOREMAN, SC_CHIEF, SC_ATAMAN, SC_CHAIRMAN };
+static const char *const BI_PHOTO[5] = { "75 Momo", "76 Foreman", "77 Chief Inspector", "78 Ice Ataman", "79 Chairman" };
+static const char *const BI_TITLE[5] = { "MOMO", "FOREMAN", "CHIEF INSPECTOR", "ICE ATAMAN", "CHAIRMAN" };
+static const char *const BI_SUB[5] = { "HE'S A DICK", "UNION RAT", "", "BIG HAT. BIGGER DRILL.", "KILL THIS BITCH" };   /* Danny's words */
+static const int lamp_xz[4][2] = { {10,7}, {20,7}, {10,14}, {20,14} };
+static void bi_lamps(int on) { for (int i = 0; i < 4; i++) lv.crate_hp[lamp_xz[i][1]][lamp_xz[i][0]] = on; }
+static float bi_dl(void) { float d = 0.9f / (float)strlen(BI_TITLE[bi_who]); return d > 0.1f ? 0.1f : d; }
+static void bi_start(int who) { bi_who = who; bi_t = 0.001f; bi_st = 0; bi_dark = 0; bi_pulse = 0; bvis = 0; mo.y = 40; music(MUS_NONE); prompt = 0; msg_t = 0; fx_reset(); lantern_scene(BI_SC[who]);
+    if (who == 4) bi_lamps(0); }
+static void bi_end(void) {
+    bi_t = 0; bi_dark = 0; d_light_k = 1; mo.x = BI_MX; mo.z = BI_MZ; mo.y = 0; mo.yaw = 1.57f;
+    if (bi_who == 4) bi_lamps(0);
+    if (ug_replay >= 0) { plat_quit(); return; }
+    if (bi_who == 0) dialog(L_MOMO_IN + 1, 2, 0);                           /* his two lines; the narrator's are what the scene just showed */
+    else if (bi_who == 1) dialog(L_FORE_IN + 1, N_LINES(L_FORE_IN) - 1, 0);
+    else if (bi_who == 2) dialog(L_CHIEF_IN + 1, N_LINES(L_CHIEF_IN) - 1, 0);
+    else if (bi_who == 3) dialog(L_ATA_IN + 1, N_LINES(L_ATA_IN) - 1, 0);
+    else dialog(L_CHAIR_IN + 1, N_LINES(L_CHAIR_IN) - 1, 0);
+}
+#define AT(x) (t0 < (x) && t >= (x))
+static float bi_u(float t, float a, float b) { float u = (t - a) / (b - a); return u < 0 ? 0 : u > 1 ? 1 : u; }
+static void bi_boss(float t0, float t) {                                    /* the four later bosses: where he is, and what happens when */
+    float dx = BI_MX, dz = BI_MZ;
+    bx = dx; bz = dz; by = 0; byaw = 1.57f; bpose = 0;
+    if (bi_who == 1) {                                                      /* Foreman: pipes rattling, steam, a wrench coming down */
+        if (AT(0.4f) || AT(1.2f) || AT(2.0f) || AT(2.7f) || AT(3.3f)) { sfx(S_CLANK); shake(3); }
+        if (t < BI_LAND && (int)(t * 7) != (int)(t0 * 7)) fx_smoke(BI_MX + ((int)(t * 7) % 3 - 1) * 0.8f, 0.4f, 6.6f);
+        bvis = t >= BI_DROP - 0.3f; bz = t < BI_LAND ? 5.4f + 2.1f * ease(bi_u(t, BI_DROP - 0.3f, BI_LAND)) : dz; bpose = t < BI_LAND ? 1 : 0;
+        if (AT(BI_LAND)) { sfx(S_SLAM); sfx(S_CLANK); shake(18); fx_ring(dx, dz, 6.0f, RGB(210,190,150)); fx_dust(dx, 0.1f, dz, 20, RGB(150,140,128)); fx_chunks(dx, 0, dz - 0.8f, 8, RGB(96,90,84)); }
+        if (AT(BI_HISS)) { sfx(S_STEAM); sfx(S_ROAR); shake(5); bi_hst = bi_st; }
+    } else if (bi_who == 2) {                                               /* Chief: a dead board that says DENIED, then the stamp */
+        if (AT(0.7f) || AT(1.6f) || AT(2.5f) || AT(3.2f)) { sfx(S_CLANK); shake(2); }
+        if (AT(1.0f) || AT(2.0f) || AT(2.9f)) sfx(S_STAMP);
+        bvis = t >= BI_DROP - 0.3f; bz = t < BI_LAND ? 5.4f + 2.1f * ease(bi_u(t, BI_DROP - 0.3f, BI_LAND)) : dz; bpose = t < BI_LAND ? 1 : (t >= BI_HISS ? 2 : 0);
+        if (AT(BI_LAND)) { sfx(S_STAMP); sfx(S_SLAM); shake(18); fx_ring(dx, dz, 6.0f, RGB(200,190,176)); fx_dust(dx, 0.1f, dz, 16, RGB(150,140,128)); }
+        if (AT(BI_HISS)) { sfx(S_ROAR); shake(4); bi_hst = bi_st; fx_ring(dx, dz, 9.0f, RGB(228,71,47)); }
+    } else if (bi_who == 3) {                                               /* Ataman: the ice cracks, a drill comes up through it */
+        if (AT(0.9f) || AT(1.8f) || AT(2.6f) || AT(3.2f)) { sfx(S_CRACK); shake(3 + (int)(t)); }
+        bvis = t >= BI_DROP; { float u = bi_u(t, BI_DROP, BI_LAND); by = -3.2f * (1 - u * u); } bpose = t < BI_LAND ? 2 : 0;
+        if (t >= BI_LAND) { float v = t - BI_LAND; by = 0.25f * expf(-v * 7) * fabsf(cosf(v * 11)); }
+        if (AT(BI_DROP)) { sfx(S_BOOM); sfx(S_CRACK); shake(16); fx_chunks(dx, 0.3f, dz, 18, RGB(176,214,236)); fx_chunks(dx + 0.6f, 0.3f, dz - 0.4f, 10, RGB(240,250,255)); fx_ring(dx, dz, 7.0f, RGB(176,214,236)); }
+        if (AT(BI_LAND)) { sfx(S_SLAM); shake(10); fx_dust(dx, 0.1f, dz, 14, RGB(200,225,240)); }
+        if (AT(BI_HISS)) { sfx(S_ROAR); shake(4); bi_hst = bi_st; }
+    } else {                                                                /* Chairman: a gavel in the dark, then the Stoker uncoils */
+        if (AT(1.0f) || AT(2.1f) || AT(3.0f)) { sfx(S_THUD); sfx(S_STAMP); bi_pulse = 0.3f; }
+        if (bi_pulse > 0) bi_pulse -= (t - t0);
+        bvis = 1; bz = t < 3.3f ? 5.6f : 5.6f + 1.9f * ease(bi_u(t, 3.3f, BI_LAND)); byaw = t < 3.0f ? 0.1f : 0.1f + 1.47f * ease(bi_u(t, 3.0f, 3.9f)); bpose = t < 3.3f ? 4 : t < BI_LAND ? 1 : 0;
+        if (t >= BI_LAND) byaw = 1.57f;
+        if (AT(3.4f)) sfx(S_ROAR);
+        if (AT(BI_LAND)) { sfx(S_STAMP); sfx(S_SLAM); shake(18); fx_ring(dx, dz, 6.0f, RGB(120,160,220)); fx_dust(dx, 0.1f, dz, 16, RGB(110,120,140)); }
+        if (AT(BI_HISS)) { bi_lamps(1); sfx(S_LANTERN); sfx(S_HISS); shake(5); bi_hst = bi_st; }
+        if (AT(BI_GO)) bi_lamps(0);
+    }
+}
+static void bi_update(float dt) {
+    float t0 = bi_t, t = bi_t += dt;
+    if (t > 0.8f && t < BI_GO && (in.pressed & B_CIRCLE)) { t0 = BI_GO - 0.001f; t = bi_t = BI_GO; }   /* in a hurry */
+    float k = 1;
+    if (t >= BI_GO) { float u = (t - BI_GO) / 0.2f; if (u > 1) u = 1; k = 0.04f + 0.96f * u; }
+    else if (t >= BI_SLOW) { float u = (t - BI_SLOW) / 0.15f; if (u > 1) u = 1; k = 1 - 0.96f * u; }
+    bi_st += dt * k; fx_update(dt * k);
+    bi_dark = t < BI_SLOW ? 0 : t < BI_GO ? ease((t - BI_SLOW) / 0.25f) : 1 - ease((t - BI_GO) / 0.2f);
+    if (bi_who) { bi_boss(t0, t);
+        if (AT(BI_SLOW)) sfx(S_SLOWMO);
+        int n = (int)strlen(BI_TITLE[bi_who]); for (int i = 0; i < n; i++) if (AT(BI_CARD + 0.4f + i * bi_dl())) { sfx(i & 1 ? S_THUD : S_STAMP); shake(2); }
+        if (AT(BI_CARD + 2.0f)) lantern_photo(BI_PHOTO[bi_who]);
+        if (AT(BI_GO)) { sfx(S_SWISH); shake(6); }
+        if (t >= BI_END) bi_end();
+        return; }
+    if (AT(0.5f) || AT(1.7f) || AT(2.9f)) sfx(S_WHINE);
+    if (AT(3.3f)) sfx(S_MEOW);                                              /* from somewhere above */
+    if (t < BI_DROP) mo.y = 40;
+    else if (t < BI_LAND) { float u = (t - BI_DROP) / (BI_LAND - BI_DROP); mo.x = BI_MX; mo.z = BI_MZ - 1.4f * (1 - u); mo.y = 9.0f * (1 - u * u); mo.yaw = 1.57f; }
+    else { float v = t - BI_LAND; mo.x = BI_MX; mo.z = BI_MZ; mo.y = -0.34f * expf(-v * 6) * cosf(v * 13); mo.yaw = 1.57f - 0.37f * ease((v - 0.1f) / 0.3f); }   /* sinks into the landing, then turns on us */
+    if (AT(BI_LAND)) { sfx(S_SLAM); sfx(S_BOOM); shake(18); fx_ring(BI_MX, BI_MZ, 6.0f, RGB(200,190,176));
+        fx_dust(BI_MX, 0.1f, BI_MZ, 22, RGB(150,140,128)); fx_dust(BI_MX + 0.9f, 0.1f, BI_MZ + 0.7f, 10, RGB(170,160,150)); fx_dust(BI_MX - 0.9f, 0.1f, BI_MZ + 0.5f, 10, RGB(170,160,150));
+        fx_chunks(BI_MX, 0, BI_MZ - 0.8f, 10, RGB(96,90,84)); }
+    if (AT(BI_LAND + 0.2f)) { shake(8); sfx(S_THUD); }                      /* the floor answering */
+    if (AT(BI_HISS) || AT(BI_HISS + 0.14f)) { if (t0 < BI_HISS) { sfx(S_HISS); shake(4); bi_hst = bi_st; } }
+    if (AT(BI_SLOW)) sfx(S_SLOWMO);
+    for (int i = 0; i < 3; i++) if (AT(BI_CARD + 0.08f + i * 0.09f)) sfx(S_SCRATCH);          /* three claws across the card */
+    for (int i = 0; i < 4; i++) if (AT(BI_CARD + 0.45f + i * 0.14f)) { sfx(S_SCRATCH); sfx(S_THUD); shake(3); }   /* M, O, M, O */
+    if (AT(BI_CARD + 1.15f)) sfx(S_STAMP);
+    if (AT(BI_CARD + 2.0f)) lantern_photo(BI_PHOTO[0]);
+    if (AT(BI_GO)) { sfx(S_SWISH); sfx(S_MEOW); shake(6); }
+    if (t >= BI_END) bi_end();
+}
+#undef AT
+typedef struct { float a0[3], a1[3], ca[3], b[3], cb[3], roll0, roll1, rollb, fov0, fov1, fovb, orbit; } BiCam;
+static const BiCam BIC[5] = {
+    { { 16.6f, 0.95f, 8.3f }, { 15.9f, 0.60f, 6.05f }, { 15.5f, 0.46f, 4.5f }, { 18.3f, 0.9f, 13.0f }, { 15.9f, 1.6f, 8.4f }, 0.20f, 0.30f, -0.20f, 44, 38, 46, -0.30f },   /* Momo: creeping in on the cage, then low */
+    { { 9.0f, 0.7f, 12.5f }, { 12.2f, 0.85f, 10.6f }, { 15.5f, 1.0f, 5.8f }, { 17.4f, 0.95f, 13.2f }, { 15.5f, 1.5f, 7.6f }, -0.06f, 0.04f, 0.14f, 46, 40, 46, 0.25f },   /* Foreman: low, along the rattling pipes */
+    { { 15.5f, 1.3f, 15.8f }, { 15.5f, 1.3f, 12.4f }, { 15.5f, 1.5f, 5.0f }, { 15.5f, 1.15f, 12.8f }, { 15.5f, 1.7f, 7.5f }, 0, 0, 0, 44, 38, 44, 0 },   /* Chief: level, square on */
+    { { 15.5f, 6.5f, 12.5f }, { 15.5f, 12.5f, 16.5f }, { 15.5f, 0.0f, 8.5f }, { 17.2f, 1.0f, 13.5f }, { 15.5f, 1.9f, 7.5f }, 0, 0, 0.10f, 42, 46, 46, -0.25f },   /* Ataman: high and wide over the lake */
+    { { 15.5f, 0.8f, 14.8f }, { 15.5f, 0.95f, 13.6f }, { 15.5f, 1.1f, 6.4f }, { 16.4f, 0.9f, 13.6f }, { 15.5f, 1.3f, 7.5f }, 0, 0.03f, -0.06f, 40, 36, 42, 0.18f } };   /* Chairman: low and still */
+static void bi_camera(float eye[3], float at[3], float *fov, float *roll) {
+    const BiCam *C = &BIC[bi_who]; const float *A0 = C->a0, *A1 = C->a1, *CA = C->ca, *B = C->b, *CB = C->cb;
+    float t = bi_t;
+    if (t < 3.5f) { float u = t / 3.5f; u = u * (1.5f - 0.5f * u);
+        for (int i = 0; i < 3; i++) { eye[i] = A0[i] + (A1[i] - A0[i]) * u; at[i] = CA[i]; } *fov = C->fov0 + (C->fov1 - C->fov0) * u; *roll = C->roll0 + (C->roll1 - C->roll0) * u; }
+    else if (t < BI_DROP) { float u = ease((t - 3.5f) / (BI_DROP - 3.5f));                     /* whips round as the shadow falls */
+        for (int i = 0; i < 3; i++) { eye[i] = A1[i] + (B[i] - A1[i]) * u; at[i] = CA[i] + (CB[i] - CA[i]) * u; } *fov = C->fov1 + (C->fovb - C->fov1) * u; *roll = C->roll1 + (C->rollb - C->roll1) * u; }
+    else { float s = t < BI_SLOW ? 0 : (t - BI_SLOW) / (BI_GO - BI_SLOW); if (s > 1) s = 1;   /* while time stands still the camera keeps drifting round him */
+        float push = ease((t - BI_HISS) / 0.3f) * 0.12f + s * 0.14f, ang = C->orbit * s, c = cosf(ang), sn = sinf(ang);
+        float ox = B[0] - CB[0], oy = B[1] - CB[1], oz = B[2] - CB[2];
+        eye[0] = CB[0] + (ox * c - oz * sn) * (1 - push); eye[1] = CB[1] + oy * (1 - push); eye[2] = CB[2] + (ox * sn + oz * c) * (1 - push);
+        at[0] = CB[0]; at[1] = CB[1] + push * 1.2f - s * 0.35f; at[2] = CB[2]; *fov = C->fovb - 5 * s; *roll = C->rollb * (1 + 0.4f * s);
+        float v = t - BI_LAND; if (v > 0) eye[1] -= 0.28f * expf(-v * 5) * cosf(v * 16); }   /* the floor jolts under the camera */
+    eye[0] += shake_x() * 0.03f; eye[1] += shake_y() * 0.03f;
+    if (t > BI_GO + 0.25f) { float u = ease((t - BI_GO - 0.25f) / (BI_END - BI_GO - 0.25f)), g[3] = { cam_x, 10.2f, cam_z + 4.7f }, ga[3] = { cam_x, 0, cam_z - 0.3f };   /* and back up to where the fight is played from */
+        for (int i = 0; i < 3; i++) { eye[i] += (g[i] - eye[i]) * u; at[i] += (ga[i] - at[i]) * u; } *fov += (43 - *fov) * u; *roll *= 1 - u; }
+}
+static void bi_draw_chispa(void) {
+    float t = bi_t, v = t - BI_LAND;
+    if (t < 3.4f) m_chispa_sit(lv.cage_x + sinf(t * 38) * 0.008f, fabsf(sinf(t * 5.2f)) * 0.015f, lv.cage_z + 0.08f, 1.4f, sinf(t * 1.3f) * 0.15f, 0.03f, 4, 0, 0);   /* sobbing */
+    else if (v < 0) m_chispa_sit(lv.cage_x, 0, lv.cage_z + 0.08f, 1.4f, 0.3f * ease((t - 3.4f) / 0.2f), 0, 0, 0, 0);                                         /* what was that? */
+    else m_chispa_sit(lv.cage_x + sinf(bi_st * 60) * 0.012f, v < 0.25f ? sinf(v / 0.25f * 3.14159f) * 0.06f : 0, lv.cage_z - 0.12f, 1.57f, 0, -0.02f, 4 | 2, 0, 0);   /* jumps, then makes herself small */
+}
+static void bi_draw_blend(void) {                                           /* her tears, and the shadow that comes before him */
+    float t = bi_t;
+    if (t < 3.4f) for (int i = 0; i < 2; i++) { float ph = fmodf(t * 1.1f + i * 0.5f, 1.0f);
+        d_billboard(lv.cage_x + 0.03f + (i ? 0.07f : -0.05f), 0.5f - ph * ph * 0.45f, lv.cage_z + 0.33f, 0.055f, RGBA(150,205,245,(int)(240 * (1 - ph)))); }
+    if (t > 3.45f && t < BI_LAND) { float u = (t - 3.45f) / (BI_LAND - 3.45f), sz = 0.4f + 1.1f * u, d = sz * 1.41f; unsigned c = RGBA(0,0,0,(int)(40 + 80 * u));   /* two squares, one turned: near enough round */
+        float q[4][3] = { { BI_MX - sz, 0.03f, BI_MZ - sz }, { BI_MX + sz, 0.03f, BI_MZ - sz }, { BI_MX + sz, 0.03f, BI_MZ + sz }, { BI_MX - sz, 0.03f, BI_MZ + sz } };
+        float q2[4][3] = { { BI_MX - d, 0.035f, BI_MZ }, { BI_MX, 0.035f, BI_MZ - d }, { BI_MX + d, 0.035f, BI_MZ }, { BI_MX, 0.035f, BI_MZ + d } };
+        d_quad_raw(q, c); d_quad_raw(q2, c); }
+    if (t >= BI_HISS && t < BI_GO + 0.5f) { float tau = bi_st - bi_hst, c = cosf(mo.yaw), sn = sinf(mo.yaw);   /* spit, hanging in the air while time stands still */
+        for (int i = 0; i < 12; i++) { float sp = 1.2f + (sh(i, 11) % 100) / 55.0f, side = ((int)(sh(i, 12) % 100) - 50) / 60.0f, up = 0.4f + (sh(i, 13) % 100) / 70.0f, d0 = (sh(i, 14) % 100) / 700.0f, tt = tau - d0; if (tt < 0) continue;
+            float x = mo.x + c * (2.45f + sp * tt) - sn * side * tt * 1.6f, z = mo.z + sn * (2.45f + sp * tt) + c * side * tt * 1.6f, y = 1.4f + up * tt - 4.5f * tt * tt; if (y < 0.03f) continue;
+            d_billboard(x, y, z, 0.035f + (i & 3) * 0.008f, RGBA(226,238,248,170)); } }
+}
+static void bi_draw_glow(void) {                                            /* a red glare behind him while the room is dark */
+    if (bi_dark <= 0) return;
+    float c = cosf(mo.yaw), sn = sinf(mo.yaw);
+    d_billboard(mo.x - c * 1.3f, 2.0f, mo.z - sn * 1.3f, 8.5f, RGBA(228,71,47,(int)(95 * bi_dark))); d_billboard(mo.x - c * 1.3f, 2.2f, mo.z - sn * 1.3f, 4.5f, RGBA(242,182,50,(int)(40 * bi_dark)));
+}
+/* the title card: everything is laid out along a band that climbs to the right, in the band's own (u along, v down) pixels */
+static float bi_ox, bi_oy;
+static void bi_pt(float u, float v, float *x, float *y) { const float c = 0.99281f, s = -0.11971f; *x = 240 + bi_ox + u * c - v * s; *y = 204 + bi_oy + u * s + v * c; }
+static void bi_band(float u0, float v0, float u1, float v1, unsigned col) { float p[4][2]; bi_pt(u0, v0, &p[0][0], &p[0][1]); bi_pt(u1, v0, &p[1][0], &p[1][1]); bi_pt(u1, v1, &p[2][0], &p[2][1]); bi_pt(u0, v1, &p[3][0], &p[3][1]); ui_quad(p, col); }
+static void bi_claw(float u0, float v0, float u1, float v1, float prog, float wid, unsigned col, int seed) {   /* one stroke of a letter: three claw marks side by side, each running a little past the ends */
+    float du = u1 - u0, dv = v1 - v0, l = sqrtf(du * du + dv * dv), nx = -dv / l, ny = du / l;
+    if (prog <= 0) return; if (prog > 1) prog = 1;
+    for (int j = -1; j <= 1; j++) { float over = 0.05f + ((seed * 7 + j * 3 + 9) % 5) * 0.035f, off = j * 2.7f, x0, y0, x1, y1;
+        float au = u0 - du * over + nx * off, av = v0 - dv * over + ny * off, e = (1 + 2 * over) * prog;
+        bi_pt(au, av, &x0, &y0); bi_pt(au + du * e, av + dv * e, &x1, &y1); ui_slash(x0, y0, x1, y1, wid, col); }
+}
+static void bi_draw_2d(void);
+static void bi_draw_2d_momo(void) {
+    static const float GM[4][4] = { { 0.00f, 1.00f, 0.08f, 0.00f }, { 0.08f, 0.00f, 0.50f, 0.68f }, { 0.50f, 0.68f, 0.92f, 0.00f }, { 0.92f, 0.00f, 1.00f, 1.00f } };
+    static const float GO[4][4] = { { 0.16f, 0.03f, 0.02f, 0.97f }, { 0.02f, 0.97f, 0.86f, 1.00f }, { 0.98f, 0.00f, 0.86f, 1.00f }, { 0.16f, 0.03f, 0.98f, 0.00f } };
+    static const char sub[] = "THINKS HE RUNS THIS CELLAR";
+    float t = bi_t, bar = 24 * ease(t / 0.6f) * (1 - ease((t - BI_GO - 0.25f) / 0.4f));
+    ui_rect(0, 0, SCR_W, bar, RGB(8,7,11)); ui_rect(0, SCR_H - bar, SCR_W, bar, RGB(8,7,11));
+    if (t < 0.5f) ui_rect(0, 0, SCR_W, SCR_H, RGBA(8,7,11,(int)((1 - t / 0.5f) * 255)));
+    float c = t - BI_CARD, out = (t - BI_GO) / 0.22f;
+    if (c > 0 && out < 1) {
+        bi_ox = shake_x() * 0.5f + (out > 0 ? 700 * out * out : 0); bi_oy = shake_y() * 0.5f;
+        float sl = c / 0.12f; if (sl > 1) sl = 1; sl = 1 - (1 - sl) * (1 - sl); float L = -320 + 640 * sl;   /* the band slams in from the left */
+        bi_band(-320, -50, L, 42, RGBA(10,8,12,236)); bi_band(-320, -54, L, -50, C_TOMATO); bi_band(-320, 42, L, 44, C_MUSTARD);
+        for (int i = 0; i < 3; i++) { float c0 = 0.08f + i * 0.09f, p = (c - c0) / 0.09f, x0, y0, x1, y1; if (p <= 0) continue; if (p > 1) p = 1;   /* three long gashes */
+            float hot = 1 - (c - c0) / 0.35f; if (hot < 0) hot = 0;
+            bi_pt(-250, -34 + i * 19, &x0, &y0); bi_pt(-250 + 500 * p, -34 + i * 19 + 12 * p, &x1, &y1);
+            ui_slash(x0, y0, x1, y1, 5 + 3 * hot, RGBA(150 + (int)(100 * hot), 34 + (int)(60 * hot), 30 + (int)(40 * hot), 210)); }
+        for (int k = 0; k < 4; k++) { float c0 = 0.45f + k * 0.14f; if (c < c0) continue;                   /* M O M O, clawed in a letter at a time */
+            const float (*g)[4] = (k & 1) ? GO : GM; float u0 = -118 + k * 61, hot = 1 - (c - c0) / 0.18f; if (hot < 0) hot = 0;
+            for (int pass = 0; pass < 2; pass++) for (int j = 0; j < 4; j++) { float p = (c - c0 - j * 0.03f) / 0.05f;
+                float a0 = u0 + g[j][0] * 46 + (1 - g[j][1]) * 9, b0 = -40 + g[j][1] * 56, a1 = u0 + g[j][2] * 46 + (1 - g[j][3]) * 9, b1 = -40 + g[j][3] * 56;
+                if (!pass) bi_claw(a0 + 3, b0 + 3, a1 + 3, b1 + 3, p, 4.4f, C_TOMATO, k * 4 + j);
+                else bi_claw(a0, b0, a1, b1, p, 4.0f + 2.5f * hot, hot > 0 ? RGB(255,255,255) : C_WASHI, k * 4 + j); } }
+        if (c > 1.15f) { int n = (int)((c - 1.15f) * 55); float u = -112;                                    /* the line under it, typed along the slope */
+            for (int i = 0; sub[i] && i < n; i++) { char ch[2] = { sub[i], 0 }; float x, y; bi_pt(u, 21, &x, &y); ui_text((int)x, (int)y, ch, C_MUSTARD); u += ui_text_w(ch); } }
+    }
+    if (t >= BI_GO && t < BI_GO + 0.15f) ui_rect(0, 0, SCR_W, SCR_H, RGBA(255,255,255,(int)((1 - (t - BI_GO) / 0.15f) * 220)));   /* and time snaps back */
+}
+static void bi_draw_boss(void) {                                            /* the later bosses, placed by bi_boss() */
+    if (!bvis) return; d_light_k = 1 + 0.35f * bi_dark; float j = (bi_t >= BI_HISS && bi_t < BI_GO + 0.3f) ? sinf(bi_st * 70) * 0.02f : 0;
+    if (bi_who == 1) m_foreman(bx + j, by, bz - j, byaw, bi_st, bpose, 0);
+    else if (bi_who == 2) m_chief(bx + j, by, bz - j, byaw, bi_st, bpose, 0);
+    else if (bi_who == 3) m_ataman(bx + j, by, bz - j, byaw, bi_st, bpose, 0);
+    else m_stoker(bx + j, by, bz - j, byaw, bi_st, bpose, 0, 1);
+    d_light_k = 1 - 0.82f * bi_dark;
+}
+static void bi_draw_boss_blend(void) {
+    float t = bi_t, tau = bi_st - bi_hst;
+    if (bi_who == 1) {                                                      /* steam: a cloud he walks out of, then jets from the valve */
+        if (t < BI_LAND + 0.6f) { float f = t < BI_DROP ? 1 : 1 - (t - BI_DROP) / 0.9f; if (f > 0) for (int i = 0; i < 7; i++) d_billboard(BI_MX + ((i * 5) % 7 - 3) * 0.45f, 0.5f + (i % 3) * 0.4f + sinf(t * 2 + i) * 0.1f, 6.2f + (i % 2) * 0.4f, 1.3f, RGBA(220,224,222,(int)(120 * f))); }
+        if (t >= BI_HISS && t < BI_GO + 0.5f) for (int c = 0; c < 5; c++) for (int k = 0; k < 8; k++) { float ph = fmodf(tau * 1.6f + k * 0.125f + c * 0.31f, 1.0f);
+            d_billboard(BI_MX + (c - 2) * 0.55f, 0.3f + ph * 2.4f, 4.5f + ph * 0.8f, 0.3f + ph * 0.5f, RGBA(236,240,238,(int)(170 * (1 - ph)))); } }
+    else if (bi_who == 3) {                                                 /* cracks that grow, then a black hole */
+        float g = bi_u(t, 0.8f, BI_DROP); unsigned ck = RGBA(10,16,24,230);
+        for (int i = 0; i < 7; i++) { float a = i * 0.9f + 0.3f, l = (0.7f + (i % 3) * 0.7f) * g * 2.4f, x1 = BI_MX + cosf(a) * l, z1 = BI_MZ + sinf(a) * l, nx = -sinf(a) * 0.03f, nz = cosf(a) * 0.03f;
+            float q[4][3] = { { BI_MX - nx, 0.03f, BI_MZ - nz }, { x1 - nx, 0.03f, z1 - nz }, { x1 + nx, 0.03f, z1 + nz }, { BI_MX + nx, 0.03f, BI_MZ + nz } }; d_quad_raw(q, ck); }
+        if (t >= BI_DROP) { float r = 1.5f * ease(bi_u(t, BI_DROP, BI_DROP + 0.2f)), r2 = r * 1.41f; unsigned c = RGBA(4,6,10,250);
+            float q[4][3] = { { BI_MX - r, 0.04f, BI_MZ - r }, { BI_MX + r, 0.04f, BI_MZ - r }, { BI_MX + r, 0.04f, BI_MZ + r }, { BI_MX - r, 0.04f, BI_MZ + r } };
+            float q2[4][3] = { { BI_MX - r2, 0.045f, BI_MZ }, { BI_MX, 0.045f, BI_MZ - r2 }, { BI_MX + r2, 0.045f, BI_MZ }, { BI_MX, 0.045f, BI_MZ + r2 } }; d_quad_raw(q, c); d_quad_raw(q2, c); }
+        if (t >= BI_LAND) for (int i = 0; i < 9; i++) { float x = BI_MX + ((i * 7) % 9 - 4) * 0.5f, z = BI_MZ + ((i * 5) % 7 - 3) * 0.4f - 1.0f, f = fmodf(tau * 0.8f + i * 0.13f, 1.0f); d_billboard(x, 3.0f - f * f * 2.8f, z, 0.07f, RGBA(220,240,252,(int)(200 * (1 - f * 0.5f)))); } }   /* ice raining down, hanging */
+}
+static void bi_card(float c, float out) {                                   /* the later bosses' title card: a slanted band, the name slammed on a letter at a time */
+    const char *ti = BI_TITLE[bi_who], *su = BI_SUB[bi_who]; int n = (int)strlen(ti), stamp = bi_who == 2;
+    static const unsigned A1[5] = { 0, 0xFF3C8CE8u, 0xFF2F47E4u, 0xFFE8D060u, 0xFF3AB6F2u }, A2[5] = { 0, 0xFFE4472Fu, 0xFF2F47E4u, 0xFFFFFFFFu, 0xFF2F47E4u };
+    (void)A1; (void)A2;
+    unsigned top = bi_who == 1 ? RGB(232,140,60) : bi_who == 2 ? RGB(200,40,40) : bi_who == 3 ? RGB(110,200,240) : RGB(242,182,50), bot = bi_who == 4 ? RGB(190,40,50) : C_MUSTARD;
+    unsigned ink = stamp ? RGB(196,36,40) : bi_who == 3 ? RGB(230,246,255) : C_WASHI, shade = bi_who == 3 ? RGB(40,100,150) : RGB(60,12,10);
+    bi_ox = shake_x() * 0.5f + (out > 0 ? 700 * out * out : 0); bi_oy = shake_y() * 0.5f;
+    float sl = c / 0.12f; if (sl > 1) sl = 1; sl = 1 - (1 - sl) * (1 - sl); float L = -320 + 640 * sl;
+    bi_band(-320, -50, L, 42, stamp ? RGBA(236,228,208,244) : RGBA(10,8,12,236)); bi_band(-320, -54, L, -50, top); bi_band(-320, 42, L, 44, bot);
+    float sc = 380.0f / (7.3f * n); if (sc > 3.2f) sc = 3.2f; float tw = 0; for (int i = 0; i < n; i++) { char ch[2] = { ti[i], 0 }; tw += ui_text_w(ch) * sc; }
+    float u = -tw / 2, dl = bi_dl();
+    for (int i = 0; i < n; i++) { char ch[2] = { ti[i], 0 }; float c0 = 0.4f + i * dl, p = (c - c0) / 0.1f, w = ui_text_w(ch) * sc;
+        if (ch[0] != ' ' && p > 0) { if (p > 1) p = 1; float s2 = sc * (1 + 0.9f * (1 - p)), x, y; bi_pt(u + w / 2 - ui_text_w(ch) * s2 / 2, -41 - 8 * (1 - p), &x, &y);
+            ui_text_s(x + 3, y + 3, ch, shade, s2); ui_text_s(x, y, ch, p < 1 ? RGB(255,255,255) : ink, s2); }
+        u += w; }
+    if (stamp) { for (int i = 0; i < 2; i++) { float x0, y0; bi_pt(-tw / 2 - 12, -46 + i * 84, &x0, &y0); } }
+    if (su[0] && c > 0.4f + n * dl + 0.3f) { int m = (int)((c - 0.4f - n * dl - 0.3f) * 55); float uu = -(float)ui_text_w(su) / 2;
+        for (int i = 0; su[i] && i < m; i++) { char ch[2] = { su[i], 0 }; float x, y; bi_pt(uu, 21, &x, &y); ui_text((int)x, (int)y, ch, stamp ? RGB(196,36,40) : bi_who == 3 ? RGB(110,200,240) : C_MUSTARD); uu += ui_text_w(ch); } }
+}
+static void bi_draw_2d(void) {
+    if (!bi_who) { bi_draw_2d_momo(); return; }
+    float t = bi_t, bar = 24 * ease(t / 0.6f) * (1 - ease((t - BI_GO - 0.25f) / 0.4f));
+    ui_rect(0, 0, SCR_W, bar, RGB(8,7,11)); ui_rect(0, SCR_H - bar, SCR_W, bar, RGB(8,7,11));
+    if (t < 0.5f) ui_rect(0, 0, SCR_W, SCR_H, RGBA(8,7,11,(int)((1 - t / 0.5f) * 255)));
+    if (bi_who == 2) {
+        static const float fw[3][2] = { { 1.0f, 1.35f }, { 2.0f, 2.35f }, { 2.9f, 3.5f } };                  /* the departures board, flashing */
+        for (int i = 0; i < 3; i++) if (t >= fw[i][0] && t < fw[i][1]) { ui_rect(120, 34, 240, 62, RGBA(18,6,6,210)); ui_text_s(240 - ui_text_w("DENIED") * 2.2f / 2, 40, "DENIED", RGB(228,40,40), 2.2f); }
+        float v = t - BI_LAND; if (v > 0 && v < 0.9f) { float sc = 7.0f + 3.0f * (1 - ease(v / 0.1f)), a = v < 0.45f ? 1 : 1 - (v - 0.45f) / 0.45f, w = ui_text_w("DENIED") * sc;   /* the stamp, slammed on the whole screen */
+            { unsigned bc = RGBA(196,36,40,(int)(255 * a)); float fx = 240 - w / 2 - 14, fy = 74, fw = w + 28, fh = 124; ui_rect(fx, fy, fw, 6, bc); ui_rect(fx, fy + fh - 6, fw, 6, bc); ui_rect(fx, fy, 6, fh, bc); ui_rect(fx + fw - 6, fy, 6, fh, bc); } ui_text_s(240 - w / 2, 136 - 56, "DENIED", RGBA(196,36,40,(int)(255 * a)), sc); } }
+    float c = t - BI_CARD, out = (t - BI_GO) / 0.22f;
+    if (c > 0 && out < 1) bi_card(c, out);
+    if (t >= BI_GO && t < BI_GO + 0.15f) ui_rect(0, 0, SCR_W, SCR_H, RGBA(255,255,255,(int)((1 - (t - BI_GO) / 0.15f) * 220)));
+}
+void run_dev_boss_intro(int who) {                                          /* developer menu and the launcher's replay: a boss's entrance, whatever the save says */
+    static const int fl[5] = { 4, 8, 12, 16, 20 };
+    run_start(fl[who]); bi_who = who; lv.has_drain = 0; lv.boss_live = 1; lv.nrat = 0; floor_intro = 1;
+    mo.state = M_GONE; fo.state = F_GONE; ci.state = C_GONE; ata.state = A_GONE; cm.state = K_GONE;
+    if (who == 0) { mo.state = M_IDLE; mo.hp = MOMO_HP; mo.x = BI_MX; mo.z = BI_MZ; mo.yaw = 1.57f; mo.cool = 2.0f; chispa.here = 1; chispa.free = 0; chispa.x = lv.cage_x; chispa.z = lv.cage_z; lv.t[(int)lv.cage_z][(int)lv.cage_x] = TL_CAGE; }
+    else if (who == 1) { fo.state = F_IDLE; fo.hp = FOREMAN_HP; fo.x = BI_MX; fo.z = BI_MZ; fo.yaw = 1.57f; fo.cool = 2.0f; }
+    else if (who == 2) { ci.state = C_IDLE; ci.hp = CHIEF_HP; ci.x = BI_MX; ci.z = BI_MZ; ci.yaw = 1.57f; ci.cool = 2.0f; }
+    else if (who == 3) { ata.state = A_IDLE; ata.hp = ATAMAN_HP; ata.x = BI_MX; ata.z = BI_MZ; ata.yaw = 1.57f; ata.cool = 2.0f; }
+    else { cm.state = K_IDLE; cm.hp = CHAIR_HP; cm.x = BI_MX; cm.z = BI_MZ; cm.yaw = 1.57f; cm.cool = 2.5f; bi_lamps(0); }
+    bi_start(who);
 }
 static int near(float x, float z, float r) { float dx = pl.x - x, dz = pl.z - z; return dx * dx + dz * dz < r * r; }
 static void update_things(float dt) {
@@ -533,18 +797,18 @@ static void update_things(float dt) {
     }
     if (lv.is_boss && boss_gone() && near(lv.start_x, lv.start_z, 0.9f)) { prompt = "○ climb home (keep everything)"; if (in.pressed & B_CIRCLE) { sfx(S_HATCH); end_run(END_WIN); } }
     else if (lv.has_drain && boss_gone() && near(lv.drain_x, lv.drain_z, 1.0f)) { prompt = "○ dive down the drain";
-        if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 1; sfx(S_HATCH); music(MUS_NONE); return; } }
+        if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 1; lantern_scene(SC_DRAIN + 1 - 1); sfx(S_HATCH); music(MUS_NONE); return; } }
     else if (lv.is_boss && LAYER_OF(run.floor) == LAYER_PIPES && boss_gone() && near(19.5f, 4.9f, 1.3f)) {           /* the arch to the Metro */
         if (sv.best_floor > BOSS_FLOOR(LAYER_PIPES) || (sv.upgrades & UP_SHOVEL2)) { prompt = sv.best_floor > BOSS_FLOOR(LAYER_PIPES) ? "○ take the handcar to the Metro" : "○ break through the brick";
-            if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 2; sfx(S_BOOM); music(MUS_NONE); return; } }
+            if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 2; lantern_scene(SC_DRAIN + 2 - 1); sfx(S_BOOM); music(MUS_NONE); return; } }
         else prompt = "Brick. Buy Greg's own shovel from him at home."; }
     else if (lv.is_boss && LAYER_OF(run.floor) == LAYER_METRO && boss_gone() && near(15.5f, 5.2f, 1.6f)) {           /* the turnstiles to the Frozen Spring */
         if (sv.best_floor > BOSS_FLOOR(LAYER_METRO) || (sv.upgrades & UP_PERMIT)) { prompt = sv.best_floor > BOSS_FLOOR(LAYER_METRO) ? "○ slide down to the Frozen Spring" : "○ show the dog permit";
-            if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 3; sfx(S_STAMP); music(MUS_NONE); return; } }
+            if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 3; lantern_scene(SC_DRAIN + 3 - 1); sfx(S_STAMP); music(MUS_NONE); return; } }
         else prompt = "No dog permit. Mercedes files them at home."; }
     else if (lv.is_boss && LAYER_OF(run.floor) == LAYER_ICE && boss_gone() && near(lv.cage_x, lv.cage_z + 1.0f, 1.5f)) {           /* the Ataman's hole: the way to the Deep Garden */
         if (sv.best_floor > BOSS_FLOOR(LAYER_ICE) || (sv.upgrades & UP_JUMP)) { prompt = sv.best_floor > BOSS_FLOOR(LAYER_ICE) ? "○ dive down to the Deep Garden" : "○ jump in. Something green down there.";
-            if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 4; sfx(S_SPLASH); music(MUS_NONE); return; } }
+            if (in.pressed & B_CIRCLE) { prompt = 0; msg_t = 0; slide_t = 0.001f; slide_done = 0; slide_kind = 4; lantern_scene(SC_DRAIN + 4 - 1); sfx(S_SPLASH); music(MUS_NONE); return; } }
         else prompt = "Too deep to step down. Learn Sammy's jump at home."; }
     else if ((in.pressed & B_CIRCLE) && (sv.upgrades & UP_DODGE) && pl.dash_cd <= 0 && pl.dash_t <= 0 && !prompt) {
         int far_ = (sv.upgrades & UP_ICEDASH) != 0;                         /* Sammy's ice dash: further, and ready again sooner */
@@ -929,6 +1193,7 @@ static void update_foreman(float dt) {
     if (fo.state != F_GONE && d < 1.25f) { float p = 1.25f - d; slide(&pl.x, &pl.z, -dx / d * p, -dz / d * p, 0.3f); }
     if (fo.x < 9.2f) fo.x = 9.2f; if (fo.x > 21.8f) fo.x = 21.8f; if (fo.z < 5.6f) fo.z = 5.6f; if (fo.z > 16.6f) fo.z = 16.6f;
 }
+void run_dev_reunion(void) { if (lv.has_bench) { pl.x = lv.bench_x + 0.5f; pl.z = lv.bench_z + 1.5f; } reunion_start(0); }   /* the launcher's replay */
 void run_dev_slide(int kind) { slide_t = 0.001f; slide_done = 0; slide_kind = kind; music(MUS_NONE); sfx(S_HATCH); }   /* developer menu: watch a ride */
 void run_update(float dt) {
     if (slide_t > 0) {                                                      /* sliding down the drain: nothing to do but howl */
@@ -948,10 +1213,11 @@ void run_update(float dt) {
         }
         if (slide_t > 5.0f && !slide_done) { slide_done = 1; game_pick_perk(); }
         return; }
+    if (bi_t > 0) { bi_update(dt); return; }
     if (cs_t > 0) { fx_update(dt); reunion_update(dt); cam_x += ((pl.x + lv.bench_x + 0.9f) * 0.5f - cam_x) * 0.08f; cam_z += ((pl.z + lv.bench_z) * 0.5f - cam_z) * 0.08f; return; }
     if (found_card >= 0) { found_t += dt; if (found_t > 0.5f && (in.pressed & B_CIRCLE)) { found_card = -1; sfx(S_UI); } return; }   /* the game waits while she looks at it */
     { float k = dt * 12; if (k > 1) k = 1; kick_x -= kick_x * k; kick_z -= kick_z * k; } if (hurt_t > 0) hurt_t -= dt;
-    if (lv.is_boss && !floor_intro) { floor_intro = 1; if (LAYER_OF(run.floor) == LAYER_GARDEN) dialog(L_CHAIR_IN, N_LINES(L_CHAIR_IN), 0); else if (LAYER_OF(run.floor) == LAYER_ICE) dialog(L_ATA_IN, N_LINES(L_ATA_IN), 0); else if (LAYER_OF(run.floor) == LAYER_METRO) dialog(L_CHIEF_IN, N_LINES(L_CHIEF_IN), 0); else if (LAYER_OF(run.floor) == LAYER_PIPES) dialog(L_FORE_IN, N_LINES(L_FORE_IN), 0); else dialog(L_MOMO_IN, N_LINES(L_MOMO_IN), 0); return; }
+    if (lv.is_boss && !floor_intro) { floor_intro = 1; bi_start(LAYER_OF(run.floor) == LAYER_GARDEN ? 4 : LAYER_OF(run.floor) == LAYER_ICE ? 3 : LAYER_OF(run.floor) == LAYER_METRO ? 2 : LAYER_OF(run.floor) == LAYER_PIPES ? 1 : 0); return; }
     if (msg_t > 0) msg_t -= dt;
     if (blk_t > 0) blk_t -= dt; if (blk_in && !(lv.has_hatch && near(lv.hatch_x, lv.hatch_z, 1.6f))) blk_in = 0;
     fx_update(dt);
@@ -1143,9 +1409,11 @@ void run_draw(void) {
     float cz = cs_t > 0 ? ease(cs_t / 1.2f) : 0;                         /* the reunion pulls the camera in low and close */
     float eye[3] = { cam_x + kick_x + shake_x() * 0.025f, 10.2f - cz * 7.0f, cam_z + kick_z + 4.7f - cz * 1.4f + shake_y() * 0.025f }, at[3] = { cam_x + kick_x, cz * 0.9f, cam_z + kick_z - 0.3f };
     unsigned sky = garden ? (lv.is_boss ? RGB(6,8,14) : RGB(40,22,30)) : ice ? RGB(8,12,20) : pipes ? RGB(4,8,9) : metro ? RGB(10,8,7) : RGB(6,5,8);
+    float fov = 43;
+    if (bi_t > 0) { bi_camera(eye, at, &fov, &r_roll); if (bi_dark > 0.5f) sky = RGB(2,2,3); }   /* Momo's entrance has its own tilted camera */
     r_begin(sky);
-    r_fog(9, 22, sky);
-    d_cam_set(43, eye, at);
+    r_fog(bi_t > 0 ? 14 : 9, bi_t > 0 ? 30 : 22, sky);
+    d_cam_set(fov, eye, at); r_roll = 0;
     if (garden && lv.is_boss) lights_reset(0.13f, 0.16f, 0.24f); else if (garden) lights_reset(0.40f, 0.31f, 0.30f); else if (ice) lights_reset(0.25f, 0.30f, 0.40f); else if (pipes) lights_reset(0.06f, 0.11f, 0.11f); else if (metro) lights_reset(0.19f, 0.17f, 0.15f); else lights_reset(0.07f, 0.07f, 0.11f);       /* the Pipes are colder and greener */
     { static const float tint[4][3] = { {1, 1, 1}, {1.05f, 0.78f, 0.95f}, {0.7f, 1.08f, 1.2f}, {1.1f, 1.02f, 0.6f} }; const float *tc = tint[sv.lamp_col & 3];      /* Anna's lantern colours */
       light_add(pl.x + cosf(pl.yaw) * 0.3f, 1.3f, pl.z + sinf(pl.yaw) * 0.3f, lamp_r * fl, (ice ? 1.0f : pipes ? 1.15f : metro ? 1.2f : 1.25f) * tc[0], (metro ? 1.08f : 1.0f) * tc[1], (ice ? 0.98f : pipes ? 0.76f : metro ? 0.86f : 0.68f) * tc[2]); }
@@ -1164,8 +1432,11 @@ void run_draw(void) {
     else if (lv.is_boss && pipes) { light_add(15.5f, 3.0f, 10.5f, 13.0f, 0.36f, 0.5f, 0.48f); light_add(lv.cage_x, 1.0f, lv.cage_z + 0.8f, 3.4f, 0.7f, 0.2f, 0.12f); }
     else if (lv.is_boss) { light_add(15.5f, 3.0f, 10.5f, 13.0f, 0.5f, 0.42f, 0.36f); light_add(lv.cage_x, 1.0f, lv.cage_z + 0.6f, 3.0f, 0.5f, 0.5f, 0.2f); }
     if (lv.has_hatch) light_add(lv.hatch_x, 0.6f, lv.hatch_z, 2.0f, 0.5f, 0.38f, 0.1f);
+    if (bi_t > 0) { if (bi_who == 0 && bi_t < BI_DROP) light_add(lv.cage_x + 0.3f, 1.2f, lv.cage_z + 1.0f, 4.0f, 0.95f, 0.95f, 1.1f);            /* a cold light on the cage */
+        else { static const float lc[5][3] = { {0.8f,0.72f,0.62f}, {0.85f,0.72f,0.55f}, {0.7f,0.62f,0.5f}, {0.5f,0.66f,0.86f}, {0.28f,0.34f,0.55f} }; light_add(BI_MX + 1.2f, 3.2f, BI_MZ + 2.8f, 10.0f, lc[bi_who][0], lc[bi_who][1], lc[bi_who][2]); }                                             /* a warm one where he lands */
+        d_light_k = 1 - 0.82f * bi_dark; }                                                                                       /* the room goes dark; he doesn't (below) */
     for (int i = 0; i < lv.ntrack; i++) { Track *t = &lv.track[i]; if (t->on && fabsf(t->pos - cam_x) < 9 && fabsf(t->z - cam_z) < 8) light_add(t->pos, 1.0f, t->z, 4.5f, 0.3f, 0.9f, 0.85f); }
-    level_draw(cam_x, cam_z);
+    if (bi_t > 0) level_draw(15.5f, 10.0f); else level_draw(cam_x, cam_z);   /* the entrance looks at the far end of the room */
     for (int i = 0; i < lv.npk; i++) { Pickup *p = &lv.pk[i]; if (!p->alive || level_solid((int)p->x, (int)p->z)) continue;
         float y = 0.22f + sinf(g_time * 3 + p->bob) * 0.05f; d_pivot(p->x, y, p->z, g_time * 1.5f + p->bob, 1);
         if (p->type == PK_CIG) { d_box(0, 0, 0, 0.34f, 0.07f, 0.07f, C_WASHI); d_box(-0.13f, 0, 0, 0.09f, 0.075f, 0.075f, RGB(214,150,70)); if (p->value > 1) d_box(0.02f, 0.09f, 0.04f, 0.34f, 0.07f, 0.07f, C_WASHI); }
@@ -1183,18 +1454,23 @@ void run_draw(void) {
     else if (lv.has_bench && metro) m_mercedes(lv.bench_x + 0.9f, lv.bench_z, 1.5708f, 1);
     else if (lv.has_bench && pipes) m_greg(lv.bench_x + 0.45f, lv.bench_z + 0.05f, 1.5708f, 1, g_time);
     else if (lv.has_bench) m_lupe(lv.bench_x + 0.9f, lv.bench_z, 1.5708f, 1);
-    if (fo.state != F_GONE) m_foreman(fo.x, 0, fo.z, fo.yaw, fo.state == F_DYING ? fo.t : g_time, fo.state == F_DYING ? 3 : fo.state == F_WIND ? 1 : fo.state == F_VALVE ? 2 : 0, fo.flash > 0);
-    if (ata.state != A_GONE) { m_ataman(ata.x, ata.state == A_DYING ? -0.5f * (ata.t > 1.7f ? 1 : ata.t / 1.7f) : 0, ata.z, ata.yaw, g_time, ata.state == A_DYING ? 3 : (ata.state == A_AIM || ata.state == A_CHARGE) ? 1 : ata.state == A_DRILL ? 2 : 0, ata.flash > 0);
+    if (bi_t <= 0 && fo.state != F_GONE) m_foreman(fo.x, 0, fo.z, fo.yaw, fo.state == F_DYING ? fo.t : g_time, fo.state == F_DYING ? 3 : fo.state == F_WIND ? 1 : fo.state == F_VALVE ? 2 : 0, fo.flash > 0);
+    if (bi_t <= 0 && ata.state != A_GONE) { m_ataman(ata.x, ata.state == A_DYING ? -0.5f * (ata.t > 1.7f ? 1 : ata.t / 1.7f) : 0, ata.z, ata.yaw, g_time, ata.state == A_DYING ? 3 : (ata.state == A_AIM || ata.state == A_CHARGE) ? 1 : ata.state == A_DRILL ? 2 : 0, ata.flash > 0);
         if (ata.state == A_DIZZY) for (int i = 0; i < 3; i++) { float a = g_time * 6 + i * 2.094f; d_pivot(ata.x, 0, ata.z, 0, 1); d_box_glow(cosf(a) * 0.7f, 3.0f, sinf(a) * 0.7f, 0.16f, 0.16f, 0.16f, C_MUSTARD); } }
-    if (cm.state != K_GONE) m_stoker(cm.x, cm.state == K_DYING ? fabsf(sinf(cm.t * 9)) * 0.4f : 0, cm.z, cm.yaw, g_time, cm.state == K_SPIT ? 1 : cm.state == K_SWEEP ? 2 : (cm.state == K_DAZED || cm.state == K_DYING) ? 3 : 0, cm.flash > 0, !(cm.state == K_DYING && cm.t > 1.2f));
-    if (ci.state != C_GONE) m_chief(ci.x, 0, ci.z, ci.yaw, ci.state == C_DYING ? ci.t : g_time, ci.state == C_DYING ? 3 : ci.state == C_STAMP_WIND ? 1 : ci.state == C_PUNCH_WIND ? 2 : 0, ci.flash > 0);
-    if (lv.is_boss) { if (mo.state != M_GONE) m_momo(mo.x, mo.y, mo.z, mo.yaw, mo.state == M_DYING ? mo.t : g_time, mo.state == M_DYING ? 3 : (mo.state == M_SWIPE_WIND || mo.state == M_LEAP_WIND) ? 1 : 0, mo.flash > 0);
+    if (bi_t <= 0 && cm.state != K_GONE) m_stoker(cm.x, cm.state == K_DYING ? fabsf(sinf(cm.t * 9)) * 0.4f : 0, cm.z, cm.yaw, g_time, cm.state == K_SPIT ? 1 : cm.state == K_SWEEP ? 2 : (cm.state == K_DAZED || cm.state == K_DYING) ? 3 : 0, cm.flash > 0, !(cm.state == K_DYING && cm.t > 1.2f));
+    if (bi_t <= 0 && ci.state != C_GONE) m_chief(ci.x, 0, ci.z, ci.yaw, ci.state == C_DYING ? ci.t : g_time, ci.state == C_DYING ? 3 : ci.state == C_STAMP_WIND ? 1 : ci.state == C_PUNCH_WIND ? 2 : 0, ci.flash > 0);
+    if (bi_t > 0 && bi_who) bi_draw_boss();
+    else if (bi_t > 0) { bi_draw_chispa();
+        if (bi_t >= BI_DROP) { int hs = bi_t >= BI_HISS && bi_t < BI_GO + 0.3f; float j = hs ? sinf(bi_st * 70) * 0.02f : 0; d_light_k = 1 + 0.35f * bi_dark;
+            m_momo(mo.x + j, mo.y, mo.z - j, mo.yaw, bi_st, bi_t < BI_LAND ? 1 : hs ? 4 : 0, 0); d_light_k = 1 - 0.82f * bi_dark; } }
+    else if (lv.is_boss) { if (mo.state != M_GONE) m_momo(mo.x, mo.y, mo.z, mo.yaw, mo.state == M_DYING ? mo.t : g_time, mo.state == M_DYING ? 3 : (mo.state == M_SWIPE_WIND || mo.state == M_LEAP_WIND) ? 1 : 0, mo.flash > 0);
         if (chispa.here) m_chispa(chispa.x, chispa.z, chispa.free ? chispa.yaw : 1.57f, chispa.free ? chispa.walk : g_time * 9); }
     if (dead_t <= 0 || ((int)(dead_t * 12) & 1)) if (!(pl.inv > 0 && ((int)(pl.inv * 16) & 1)))
         m_toffee(pl.x, cs_ty, pl.z, pl.dash_kind == 2 && pl.dash_t > 0 ? pl.yaw + pl.dash_t * 25 : pl.yaw, blk_t > 0 ? blk_t * 38 : pl.walk, blk_t > 0 ? 3 : pl.bite_show > 0 ? 1 : 0);
     d_pivot(pl.x, cs_ty, pl.z, pl.yaw, 0.78f); d_box_glow(0.62f, 0.86f, 0.24f, 0.10f, 0.12f, 0.10f, RGB(255,214,120)); d_box(0.62f, 0.98f, 0.24f, 0.05f, 0.1f, 0.05f, RGB(60,56,60));   /* the lamp on her collar */
     fx_draw_solid();
     d_tex(-1); d_blend(1);
+    if (bi_t > 0) { if (bi_who) bi_draw_boss_blend(); else bi_draw_blend(); }
     for (int k = 0; k < 12; k++) { Jar *j = &lv.jar[k]; if (!j->alive) continue;       /* where a jar is about to land */
         float s = 0.3f + 0.4f * j->t / j->dur, q[4][3] = { { j->tx - s, 0.03f, j->tz - s }, { j->tx + s, 0.03f, j->tz - s }, { j->tx + s, 0.03f, j->tz + s }, { j->tx - s, 0.03f, j->tz + s } }; d_quad_raw(q, RGBA(220,60,50,120)); }
     if (mo.state == M_LEAP_WIND || mo.state == M_AIR) { float s = 2.0f, q[4][3] = { { mo.tx - s, 0.03f, mo.tz - s }, { mo.tx + s, 0.03f, mo.tz - s }, { mo.tx + s, 0.03f, mo.tz + s }, { mo.tx - s, 0.03f, mo.tz + s } }; d_quad_raw(q, RGBA(220,60,50,90)); }
@@ -1221,6 +1497,7 @@ void run_draw(void) {
     if (ci.state == C_PUNCH_WIND) { float cx = ci.x + cosf(ci.yaw) * 1.5f, cz = ci.z + sinf(ci.yaw) * 1.5f, s = 1.2f, q[4][3] = { { cx - s, 0.03f, cz - s }, { cx + s, 0.03f, cz - s }, { cx + s, 0.03f, cz + s }, { cx - s, 0.03f, cz + s } }; d_quad_raw(q, RGBA(220,60,50,90)); }
     fx_draw_blend();
     d_tex(T_DOT); d_blend(2);
+    if (bi_t > 0 && !bi_who) bi_draw_glow();
     for (int i = 0; i < lv.nvent; i++) { Vent *v = &lv.vent[i]; if (v->burst <= 0) continue;                  /* columns of steam */
         for (int k = 0; k < 3; k++) d_billboard(v->x + sinf(g_time * 9 + k + i) * 0.08f, 0.35f + k * 0.5f, v->z, 0.9f + k * 0.25f, RGBA(225,232,236,70)); }
     d_billboard(pl.x + cosf(pl.yaw) * 0.48f - sinf(pl.yaw) * 0.19f, 0.7f, pl.z + sinf(pl.yaw) * 0.48f + cosf(pl.yaw) * 0.19f, 1.1f, RGBA(255,190,90,90));
@@ -1228,7 +1505,7 @@ void run_draw(void) {
         if (p->alive && dx * dx + dz * dz < 64) d_billboard(p->x, 1.25f, p->z, 0.5f + 0.2f * sinf(g_time * 10 + p->bob), p->type == PK_LOST ? RGBA(255,120,90,255) : RGBA(255,220,120,220)); }
     for (int i = 0; i < lv.npk; i++) { Pickup *p = &lv.pk[i]; if (p->alive && p->type == PK_LOST && !level_solid((int)p->x, (int)p->z)) d_billboard(p->x, 0.4f, p->z, 1.4f, RGBA(255,200,110,120)); }
     d_blend(1); for (int i = 0; i < lv.npk; i++) { Pickup *p = &lv.pk[i]; if (p->alive && p->type == PK_LOST && !level_solid((int)p->x, (int)p->z)) d_thing_sprite(p->value, p->x, 0.62f + sinf(g_time * 3 + p->bob) * 0.07f, p->z, 1.0f, 0xffffffffu); }   /* the thing itself, bobbing */
-    d_blend(0); d_flush();
+    d_blend(0); d_flush(); d_light_k = 1;
     r_2d();
     if (pl.charge > 0.25f) { float sx, sy; if (world_to_screen(pl.x, 1.3f, pl.z, &sx, &sy)) { ui_rect(sx - 13, sy, 26, 5, C_SUMI); ui_rect(sx - 12, sy + 1, 24 * (pl.charge > 0.7f ? 1 : pl.charge / 0.7f), 3, pl.charge > 0.7f ? C_MUSTARD : C_WASHI); } }
     fx_draw_2d();
@@ -1237,6 +1514,7 @@ void run_draw(void) {
       if (a > 0) for (int k = 0; k < 3; k++) { int al = (int)(a * (k == 0 ? 95 : k == 1 ? 45 : 18)); unsigned c = RGBA(190,24,36,al); float o = k * 6, t = 6;
           ui_rect(0, o, SCR_W, t, c); ui_rect(0, SCR_H - o - t, SCR_W, t, c); ui_rect(o, o + t, t, SCR_H - 2 * (o + t), c); ui_rect(SCR_W - o - t, o + t, t, SCR_H - 2 * (o + t), c); } }
     if (cs_t > 0) reunion_draw_2d();
-    d_blend(0); if (cs_t <= 0) hud();
+    if (bi_t > 0) bi_draw_2d();
+    d_blend(0); if (cs_t <= 0 && bi_t <= 0) hud();
     if (found_card >= 0) thing_card(found_card, 1, found_t);
 }

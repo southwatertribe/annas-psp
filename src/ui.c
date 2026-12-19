@@ -1,4 +1,4 @@
-/* The Lantern Market screens: boot, home, games, photographs, letters, closet, back room. */
+/* The Lantern Market screens: boot, home, games, cutscenes, photographs, letters, closet, back room. */
 #include "ui.h"
 #include "gfx.h"
 #include "data.h"
@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-typedef enum { SC_BOOT, SC_HOME, SC_GAMES, SC_PHOTOS, SC_PHOTO, SC_LETTERS, SC_LETTER, SC_CLOSET, SC_LEAVING, SC_INGAME } Screen;
+typedef enum { SC_BOOT, SC_HOME, SC_GAMES, SC_CUTS, SC_PHOTOS, SC_PHOTO, SC_LETTERS, SC_LETTER, SC_CLOSET, SC_LEAVING, SC_INGAME } Screen;
 
 static const unsigned SCARVES[5] = { MUS, TOM, TEAL, ROSE, WASHI };
 static const char *HATS[4] = { "none", "beret", "bow", "straw hat" };
@@ -17,16 +17,16 @@ static const unsigned COVERS[5] = { TOM, MUS, TEAL, ROSE, INK };
 typedef struct { const char *n, *name, *k, *label; unsigned c; int dark; Screen to; } HomeItem;
 static const HomeItem HOME[6] = {
     {"01", "Games", "遊", "NO.01 · GAMES", TOM, 0, SC_GAMES},
-    {"02", "Music", "音", "", TEAL, 0, SC_LEAVING},
+    {"02", "Cutscenes", "映", "", TEAL, 0, SC_CUTS},
     {"03", "Photographs", "写", "", MUS, 1, SC_PHOTOS},
     {"04", "Letters", "文", "", ROSE, 1, SC_LETTERS},
     {"05", "Toffee's Closet", "衣", "", INK, 0, SC_CLOSET},
-    {"06", NULL, "？", "", LINE, 0, SC_HOME},
+    {"06", "Toffee Underground", "犬", "", TOM, 0, SC_HOME},
 };
 
 static struct {
     Screen sc; Uint32 enter, sel_t;
-    int home, tab, game, photo, letter, letter_scroll, crow, scarf, hat;
+    int home, tab, game, cut, photo, letter, letter_scroll, crow, scarf, hat;
     int back, back_i; Uint32 back_t;
     int shake; Uint32 shake_until;
     char msg[96]; float msg_x, msg_y; Uint32 msg_until;
@@ -186,7 +186,12 @@ static void lantern(void) {
 }
 
 /* ---------------- home ---------------- */
-static int her_game_open(void) { return D.her_game[0] && D.her_game_unlock && today_stamp() >= D.her_game_unlock; }
+static int her_game_open(void) { return 1; }   /* line 06 is Toffee Underground, open from the start */
+static void play_her_game(int shake_row) {
+    if (!her_game_present()) { shake_at(shake_row); say("Toffee Underground isn't on the stick.", 150, 214, 2000); return; }
+    sfx(SFX_OPEN); plat_launch(D.her_game, G_HOMEBREW);
+    say("On the PSP the game starts here.", 150, 214, 2000);   /* only reached on the desktop build */
+}
 
 static void draw_home(void) {
     stripe();
@@ -232,10 +237,8 @@ static void update_home(const int *p) {
         if (!it->name) {
             if (her_game_open()) { sfx(SFX_OPEN); plat_launch(D.her_game, G_HOMEBREW); }
             else { shake_at(S.home); say("Not yet. A little longer.", 150, 214, 1800); }
-        } else if (it->to == SC_LEAVING) {
-            sfx(SFX_OPEN);
-            leave("Off to the music player", "Music lives in the classic PSP menu for now. Pick Music there.");
-        } else { sfx(SFX_OPEN); sfx(SFX_STAMP); go(it->to);
+        } else if (S.home == 5) play_her_game(S.home);
+        else { sfx(SFX_OPEN); sfx(SFX_STAMP); go(it->to);
             if (it->to == SC_CLOSET) { S.scarf = D.scarf; S.hat = D.hat; S.crow = 0; S.saved_t = 0; } }
     } else if (p[B_SELECT] && NOW >= S.walk_until) { S.walk_until = NOW + 3200; sfx(SFX_YIP2); }
 }
@@ -432,6 +435,51 @@ static void update_photo(const int *p) {
     else if (p[B_X]) { sfx(SFX_BACK); go(SC_PHOTOS); }
 }
 
+/* ---------------- cutscenes: the ones she has seen in Toffee Underground, played again by the game ---------------- */
+static void film(float x, float y, int sel) {   /* a little strip of film */
+    rect(x, y, 22, 15, INK, 1);
+    rect(x + 4, y + 3, 14, 9, sel ? TEAL : GREY, 1);
+    for (int i = 0; i < 4; i++) { rect(x + 1 + i * 5.5f, y + 1, 2, 1, WASHI, 1); rect(x + 1 + i * 5.5f, y + 13, 2, 1, WASHI, 1); }
+}
+static void draw_cuts(void) {
+    stripe();
+    label("NO.02 · CUTSCENES");
+    rect(350, 40, 100, 140, TEAL, 0.9f);
+    text_vert(392, 56, "映画", 16, INK, 1, 3.2f);
+    char cnt[48]; snprintf(cnt, sizeof cnt, "%d of %d found", D.ncuts, D.cuts_total);
+    float cw = text_w(cnt, 8, 0.8f); text(400 - cw / 2, 188, cnt, 8, INK, 1, 0.8f);
+    if (D.ncuts < D.cuts_total) { char more[48]; snprintf(more, sizeof more, "%d more in the game", D.cuts_total - D.ncuts);
+        float mw = text_w(more, 8, 0.8f); text(400 - mw / 2, 202, more, 8, GREY, 1, 0.8f); }
+    if (!D.ncuts) {
+        text(18, 40, "No cutscenes yet.", 12, INK, 1, 0);
+        text(18, 60, "Play Toffee Underground to find them.", 8, GREY, 1, 0);
+        text(18, 74, "Line 06 on the contents page.", 8, GREY, 1, 0);
+        hint("× home", SUB); bubble(); return;
+    }
+    int off = S.cut - 5; if (off < 0) off = 0;
+    for (int j = 0; j < 6 && off + j < D.ncuts; j++) {
+        int i = off + j; Cut *c = &D.cuts[i]; int sel = i == S.cut;
+        float y = 32 + j * 34, x = 18 + shake_dx(i);
+        rect(x, y + 33, 300, 1, sel ? INK : LINE, 1);
+        film(x, y + 9, sel);
+        char t[96]; ellipsize(c->title, 12, 260, t, sizeof t);
+        text(x + 32, y + 4, t, 12, sel ? TEAL : INK, 1, 0);
+        text(x + 32, y + 20, "Toffee Underground", 8, GREY, 1, 0);
+    }
+    hint("○ play · × home", SUB);
+    bubble();
+}
+static void update_cuts(const int *p) {
+    if (p[B_X]) { sfx(SFX_BACK); go(SC_HOME); return; }
+    if (!D.ncuts) return;
+    if (p[B_UP] || p[B_DOWN]) { S.cut = wrapi(S.cut + (p[B_UP] ? -1 : 1), D.ncuts); sfx(SFX_MOVE0 + S.cut % 8); }
+    else if (p[B_O]) {
+        if (!her_game_present()) { shake_at(S.cut); say("Toffee Underground isn't on the stick.", 150, 58 + (S.cut < 5 ? S.cut : 5) * 34, 2000); return; }
+        sfx(SFX_OPEN); data_play_cut(S.cut); plat_launch(D.her_game, G_HOMEBREW);
+        say("On the PSP the game plays it, then comes back here.", 150, 58 + (S.cut < 5 ? S.cut : 5) * 34, 2400);   /* desktop only */
+    }
+}
+
 /* ---------------- letters ---------------- */
 static const char *MONTHS[] = { "", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
 static void stamp_to_date(int st, int *y, int *m, int *d) { /* inverse of day_stamp */
@@ -624,7 +672,10 @@ void ui_init(Uint32 now) {
     NOW = now;
     memset(&S, 0, sizeof S);
     S.shake = -1;
-    if (D.resume) { /* back from a game: skip the boot and land on the shelf */
+    if (D.resume && D.resume_tab == -2) { /* back from replaying a cutscene */
+        S.cut = D.resume_idx >= 0 && D.resume_idx < D.ncuts ? D.resume_idx : 0; S.home = 1;
+        go(SC_CUTS);
+    } else if (D.resume) { /* back from a game: skip the boot and land on the shelf */
         S.tab = D.resume_tab >= 0 && D.resume_tab < TAB_COUNT ? D.resume_tab : 0;
         refresh_list();
         S.game = D.resume_idx >= 0 && D.resume_idx < NLIST ? D.resume_idx : 0;
@@ -654,6 +705,7 @@ void ui_update(const int *p, Uint32 now) {
     switch (S.sc) {
     case SC_HOME: update_home(p); break;
     case SC_GAMES: update_games(p); break;
+    case SC_CUTS: update_cuts(p); break;
     case SC_PHOTOS: update_photos(p); break;
     case SC_PHOTO: update_photo(p); break;
     case SC_LETTERS: update_letters(p); break;
@@ -671,6 +723,7 @@ void ui_draw(Uint32 now) {
     case SC_BOOT: g_alpha = 1; g_dy = 0; draw_boot(); break;
     case SC_HOME: draw_home(); break;
     case SC_GAMES: draw_games(); break;
+    case SC_CUTS: draw_cuts(); break;
     case SC_PHOTOS: draw_photos(); break;
     case SC_PHOTO: gfx_clear(INK); draw_photo(); break;
     case SC_LETTERS: draw_letters(); break;

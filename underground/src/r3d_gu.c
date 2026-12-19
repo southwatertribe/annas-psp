@@ -6,6 +6,7 @@
 #include <pspgum.h>
 #include <malloc.h>
 #include <string.h>
+#include <math.h>
 #include "r3d.h"
 
 #define BUF_W 512
@@ -47,13 +48,23 @@ void r_begin(unsigned clear) {
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     cur_tex = -2; r_tex(-1); r_blend(0);
 }
+void lantern_snap(const unsigned *px, int stride); int lantern_snap_wanted(void);
+static void *drawbuf = (void *)0;                                           /* VRAM offset of the buffer being drawn */
 void r_end(void) {
     sceGuFinish(); sceGuSync(0, 0);
+    if (lantern_snap_wanted()) lantern_snap((const unsigned *)(0x44000000u + (unsigned)drawbuf), BUF_W);   /* a photo for the launcher, read back uncached */
     sceDisplayWaitVblankStart();
-    sceGuSwapBuffers();
+    drawbuf = sceGuSwapBuffers();
 }
+float r_roll;
 void r_camera(float fov, const float eye[3], const float at[3]) {
     ScePspFVector3 e = { eye[0], eye[1], eye[2] }, a = { at[0], at[1], at[2] }, up = { 0, 1, 0 };
+    if (r_roll != 0) {                                    /* a tilted camera: the same side/up vectors as r3d_soft.c, turned about the view axis */
+        float f[3] = { at[0] - eye[0], at[1] - eye[1], at[2] - eye[2] }, l = sqrtf(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]); f[0] /= l; f[1] /= l; f[2] /= l;
+        float s[3] = { -f[2], 0, f[0] }; l = sqrtf(s[0] * s[0] + s[2] * s[2]); s[0] /= l; s[2] /= l;
+        float u[3] = { s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0] }, c = cosf(r_roll), sn = sinf(r_roll);
+        up.x = u[0] * c - s[0] * sn; up.y = u[1] * c - s[1] * sn; up.z = u[2] * c - s[2] * sn;
+    }
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity(); sceGumPerspective(fov, (float)SCR_W / SCR_H, 0.25f, 80.0f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity(); sceGumLookAt(&e, &a, &up);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();

@@ -60,6 +60,16 @@ static float f_roar(float t, float u)  { lp += (noise() - lp) * (0.04f + 0.3f * 
 static float f_found(float t, float u) { int k = (int)(u * 5); if (k > 4) k = 4; static const float nf[5] = { 523, 659, 784, 1047, 1319 };   /* a music-box run up: found something */
     float tt = t - k * 0.144f, d = u * 5 - k, g = k == 4 ? 1 - d : 1 - d * 0.6f; if (tt < 0) tt = 0;
     return (sinf(6.283f * nf[k] * tt) * 0.45f + sinf(6.283f * nf[k] * 2.0f * tt) * 0.12f + sinf(6.283f * nf[k] * 3.01f * tt) * 0.05f) * g * g; }
+/* Momo's entrance */
+static float f_whine(float t, float u) { float g = u < 0.42f ? sinf(u / 0.42f * 3.14159f) : u < 0.52f ? 0 : sinf((u - 0.52f) / 0.48f * 3.14159f) * 0.8f;   /* a pup crying: two thin sobs, each sliding down */
+    float f = (u < 0.5f ? 1500 - 700 * u : 1700 - 800 * u) + 30 * sinf(t * 60); return (sinf(6.283f * f * t) * 0.6f + sinf(12.566f * f * t) * 0.12f) * g * 0.5f; }
+static float f_hiss(float t, float u) { static float hp; float n = noise(); hp += (n - hp) * 0.3f;                     /* a big cat hissing: harsh air with a rattle in it */
+    float g = u < 0.05f ? u / 0.05f : u > 0.7f ? (1 - u) / 0.3f : 1; return (n - hp) * (0.75f + 0.25f * sq(t * 64)) * g * 1.5f; }
+static float f_slam(float t, float u) { lp += (noise() - lp) * 0.06f; float v = u < 0.3f ? 0 : (u - 0.3f) / 0.7f;        /* something very heavy landing: a deep drop, grit, then the floor answering */
+    return sinf(6.283f * (62 - 34 * u) * t) * (1 - u) * 1.3f + lp * 5 * (u < 0.12f ? 1 : 0.25f * (1 - u)) + (u > 0.3f ? sinf(6.283f * 41 * (t - 0.216f)) * (1 - v) * (1 - v) * 0.7f : 0); }
+static float f_scratch(float t, float u) { static float hp; float n = noise(); hp += (n - hp) * 0.45f; return (n - hp) * (sq(t * (240 + 700 * u)) > 0 ? 1.4f : 0.2f) * (1 - u * u); }   /* claws across metal */
+static float f_slowmo(float t, float u) { float f = 240 * (1 - u) * (1 - u) + 36; static float ph; if (u == 0) ph = 0; ph += f / SR;   /* everything winding down */
+    return (sinf(6.283f * ph) * 0.8f + sinf(12.566f * ph) * 0.15f) * (u < 0.04f ? u / 0.04f : 1 - u * 0.6f) * 0.9f; }
 static float crush(float v, float steps) { return floorf(v * steps + 0.5f) / steps; }   /* 8-bit: few levels, held samples */
 static float f_crunch(float t, float u) { static float h; static int k; if (u == 0) k = 0; if ((k++ % 5) == 0) h = noise();   /* a light bite: square chirp down + crushed noise */
     float f = 1100 - 800 * u, sq_ = (fmodf(t * f, 1.0f) < 0.5f) ? 1.0f : -1.0f; return crush((sq_ * 0.45f + h * 0.55f) * (1 - u) * (1 - u), 4); }
@@ -264,5 +274,6 @@ void snd_init(void) {
     synth(S_BELL, 0.5f, f_bell); synth(S_WHISTLE, 0.45f, f_whistle); synth(S_STAMP, 0.4f, f_stamp);
     synth(S_CRACK, 0.5f, f_crack); synth(S_SWISH, 0.35f, f_swish); synth(S_LANTERN, 0.6f, f_lantern); synth(S_ROAR, 0.7f, f_roar); synth(S_FOUND, 0.72f, f_found); synth(S_CRUNCH, 0.12f, f_crunch); synth(S_THUD, 0.24f, f_thud); synth(S_POP, 0.2f, f_pop); synth(S_HUH, 0.5f, f_huh);
     synth(S_STEAM, 0.6f, f_steam); synth(S_CLANK, 0.35f, f_clank); synth(S_SPLASH, 0.7f, f_splash);
+    synth(S_WHINE, 0.6f, f_whine); synth(S_HISS, 0.72f, f_hiss); synth(S_SLAM, 0.72f, f_slam); synth(S_SCRATCH, 0.16f, f_scratch); synth(S_SLOWMO, 0.72f, f_slowmo);
     plat_audio_start(mix);
 }

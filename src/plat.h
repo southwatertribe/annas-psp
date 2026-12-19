@@ -22,5 +22,6 @@ void plat_launch(const char *path, GameKind kind);
 void plat_exit_xmb(void);
 void plat_sleep(void);
 int  plat_is_psp(void);
+unsigned plat_ms_now(void);        /* ms on the system timer (PSP: since the timer started) */
 
 #endif

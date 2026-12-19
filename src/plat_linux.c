@@ -20,6 +20,7 @@ int plat_init(void) {
     return 0;
 }
 int plat_is_psp(void) { return 0; }
+unsigned plat_ms_now(void) { return SDL_GetTicks(); }
 
 static int btn_by_name(const char *n) {
     static const char *names[] = {"up","down","left","right","o","x","tri","sq","l","r","start","select"};

@@ -3,7 +3,7 @@
 # Anna's copy, without the developer menu:  make -f Makefile.psp clean && make -f Makefile.psp DEV=0
 DEV ?= 1
 TARGET = underground
-OBJS = src/main.o src/game.o src/run.o src/level.o src/draw.o src/audio.o src/save.o src/plat_psp.o src/r3d_gu.o src/dev.o src/things.o
+OBJS = src/main.o src/game.o src/run.o src/level.o src/draw.o src/audio.o src/save.o src/plat_psp.o src/r3d_gu.o src/dev.o src/things.o src/lantern.o
 
 INCDIR = src
 CFLAGS = -O2 -G0 -Wall -Wno-misleading-indentation -std=gnu99 -DUG_DEV=$(DEV)

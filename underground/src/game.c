@@ -165,6 +165,7 @@ void game_dev_go(int where) {
     else if (where == 24) { state = G_RUN; run_start(12); run_dev_slide(3); }
     else if (where == 25) { state = G_RUN; run_start(16); run_dev_slide(4); }
     else if (where == 26) ending_start(0, 1);
+    else if (where >= 28 && where <= 32) { state = G_RUN; run_dev_boss_intro(where - 28); }
     else { enter_flat(); dl = 0; npending = 0; tf.x = 6.2f; tf.z = 1.3f; window_scene_start(); }
 }
 static unsigned hsh(int a, int b) { unsigned h = (unsigned)a * 374761393u + (unsigned)b * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; return h ^ (h >> 16); }
@@ -198,6 +199,7 @@ static float sc_window(float t) { return clamp01((t - SC_HOP) / 0.6f) * (1 - cla
 static void window_scene_start(void) {
     tf.sc = 0.001f; tf.x0 = tf.x; tf.z0 = tf.z; tf.idle = 0; tf.puff = 0; tf.next_ring = 0; sfx(S_UI);
     if (!sv.smoke_egg) { sv.smoke_egg = 1; tf.stamp_new = 1; save_write(); }
+    lantern_scene(SC_WINDOW);
 }
 static void window_scene(float dt, int moving) {
     float t0 = tf.sc, t = tf.sc += dt, e[3];
@@ -211,6 +213,7 @@ static void window_scene(float dt, int moving) {
       if ((t0 < 2.1f && t >= 2.1f) || (t0 < 2.5f && t >= 2.5f)) { sfx(S_BARK); fx_popup_at(h[0], h[1] + 0.35f, h[2], "Woof!", C_SUMI); }
       if (t0 < 3.0f && t >= 3.0f) { sfx(S_HOWL); fx_popup_at(h[0], h[1] + 0.35f, h[2], "Awoooooo!", C_SUMI); } }
     if (t0 < 5.3f && t >= 5.3f) sfx(S_MATCH);
+    if (t0 < 8.6f && t >= 8.6f) lantern_photo("71 A quiet smoke");
     if (t > 6.1f && t < 14.2f && (tf.puff -= dt) <= 0) { tf.puff = 0.32f; ember_pos(t, e); fx_smoke(e[0], e[1] + 0.03f, e[2]); }
     if (tf.next_ring < 3 && t >= ring_t[tf.next_ring]) {                     /* breathe out a ring, out into the night */
         float m[3]; sill_point(0.58f + sc_lean(t) + 0.44f, 0.78f, 0, m);
@@ -220,6 +223,7 @@ static void window_scene(float dt, int moving) {
         static float ap; if ((ap -= dt) <= 0) { ap = 0.45f; fx_smoke(5.62f, 2.72f, 0.2f); }
         if (t0 < 9.0f && t >= 9.0f) fx_popup_at(5.7f, 2.8f, 0.4f, "Chocolate.", C_SUMI); }
     if (t0 < 14.2f && t >= 14.2f) { ember_pos(t, e); for (int i = 0; i < 3; i++) fx_smoke(e[0], e[1], e[2]); }                  /* stubbed out on the tin sill */
+    if (t >= SC_END && ug_replay >= 0) plat_quit();
     if (t >= SC_END) { tf.sc = 0; tf.x = WIN_X; tf.z = 1.6f; tf.yaw = 1.5708f; tf.idle = 0;
         if (tf.stamp_new) { tf.stamp_new = 0; stamp_t = 4; sfx(S_BUY); } }
 }
@@ -360,7 +364,7 @@ static void ch_paw_t(const ChPose *p, float *o) { lpt(CH_TX, CH_Y, CH_Z, p->tyaw
 static void ch_head_c(const ChPose *p, float lx, float ly, float lz, float *o) {          /* a point on Chispa's head pivot */
     float yaw = -1.5708f, b[3]; lpt(CH_CX, CH_Y, CH_Z, yaw, 0.72f, 0.12f, 0, 0, b); lpt(b[0], b[1], b[2], yaw + p->cturn, 0.72f, 0.06f + p->clean + lx, 0.8f + ly, lz, o); }
 static void ch_tip_c(const ChPose *p, float *o) { ch_head_c(p, 0.42f, -0.09f, 0.04f, o); }
-static void chispa_scene_start(void) { ch_t = -0.3f; ch_puff = ch_cpuff = 0; ch_ring = ch_cring = 0; sfx(S_UI); fx_reset(); }
+static void chispa_scene_start(void) { ch_t = -0.3f; ch_puff = ch_cpuff = 0; ch_ring = ch_cring = 0; sfx(S_UI); fx_reset(); lantern_scene(SC_CHISPA); }
 static void chispa_scene(float dt) {
     float t0 = ch_t, t = ch_t += dt, e[3]; ChPose p = ch_pose(t);
     if (t > 1.0f && t < 14.0f && (in.pressed & (B_CIRCLE | B_CROSS))) { ch_t = t = 14.0f; ch_ring = 3; ch_cring = 2; }
@@ -379,10 +383,12 @@ static void chispa_scene(float dt) {
         else { fx_smoke_ring(e[0], e[1], e[2], 0.05f, 0.12f, -0.4f); sfx(S_PUFF); }
         ch_cring++; }
     if (t0 < 9.6f && t >= 9.6f) { ch_head_c(&p, 0, 0.45f, 0, e); fx_popup_at(e[0], e[1], e[2], "kha! kha!", C_SUMI); sfx(S_SNIFF); }
+    if (t0 < 12.9f && t >= 12.9f) lantern_photo("72 A smoke with Chispa");
     if (t0 < 12.4f && t >= 12.4f) { ch_head_c(&p, 0, 0.45f, 0, e); fx_popup_at(e[0], e[1], e[2], "♥", C_TOMATO); }
     if (t0 < 13.9f && t >= 13.9f) { ch_tip_t(&p, e); for (int i = 0; i < 3; i++) fx_smoke(e[0], 0.25f, e[2]); ch_tip_c(&p, e); for (int i = 0; i < 3; i++) fx_smoke(e[0], 0.25f, e[2]); }   /* stubbed out on the step */
     if (t0 < 14.4f && t >= 14.4f) { ch_head_c(&p, 0, 0.45f, 0, e); fx_popup_at(e[0], e[1], e[2], "Woof.", C_SUMI); sfx(S_BARK); }
     if (t0 < 14.7f && t >= 14.7f) { lpt(CH_TX, CH_Y, CH_Z, p.tyaw, 0.78f, 0.6f, 1.3f, 0, e); fx_popup_at(e[0], e[1], e[2], "Woof!", C_SUMI); sfx(S_BARK); }
+    if (t >= CH_END && ug_replay >= 0) plat_quit();
     if (t >= CH_END) { ch_t = -99; ch_out = 0.35f; fx_reset(); tf.x = chw.x - 1.0f; tf.z = chw.z - 0.3f; tf.yaw = 0; tf.idle = 0; chw.mode = 2; }
 }
 static void stoop_draw(void) {
@@ -786,6 +792,7 @@ static void shelf_draw(void) {
 /* ---------------- pocket items between floors ---------------- */
 static int perk_opt[3];
 void game_pick_perk(void) {
+    if (ug_replay >= 0) plat_quit();                                        /* a ride replayed for the launcher ends here */
     int n = 0;
     while (n < 3) { int p = irand(PERK_COUNT), dup = 0; for (int i = 0; i < n; i++) if (perk_opt[i] == p) dup = 1;
         if (dup || ((run.perks & (1 << p)) && p != PERK_OIL && p != PERK_MARROW) || (p == PERK_DUCK && !((sv.lost_found | sv.lost_returned) >> LOST_DUCK & 1))) continue; perk_opt[n++] = p; }
@@ -843,7 +850,7 @@ static int end_phase, end_replay; static float end_t;
 static const float END_LEN[4] = { 17.0f, 27.0f, 0, 34.0f };                  /* the letter (phase 2) waits for a button */
 static void ending_done(void) { if (!end_replay) { sv.ending_seen = 1; save_write(); } enter_flat(); }
 static void ending_phase(int p) {
-    end_phase = p; end_t = 0; fx_reset();
+    end_phase = p; end_t = 0; fx_reset(); lantern_scene(SC_HEAT + p); if (p == 2 && ug_replay < 0) lantern_letter();
     if (p == 0) { music(MUS_BOILER); music_heat(1); sfx(S_ROAR); }
     else if (p == 1) music(MUS_GARDEN);
     else if (p == 3) { music(MUS_BOILER); music_heat(1); }
@@ -851,11 +858,13 @@ static void ending_phase(int p) {
 static void ending_start(int phase, int replay) { dl = 0; npending = 0; state = G_ENDING; end_replay = replay; ending_phase(phase < 0 || phase > 3 ? 0 : phase); }
 static void ending_begin(void) { ending_start(0, 0); }
 void game_ending(void) { fade_to(ending_begin); }
-static void ending_next(void) { if (end_phase >= 3) ending_done(); else ending_phase(end_phase + 1); }
+static void ending_next(void) { if (ug_replay >= 0) plat_quit(); if (end_phase >= 3) ending_done(); else ending_phase(end_phase + 1); }
 static void ending_update(float dt) {
     end_t += dt * (end_phase == 3 && (in.held & B_CIRCLE) ? 4 : 1);
     fx_update(dt);
     if (end_phase == 2) { if (end_t > 7.5f && (in.pressed & B_CIRCLE)) { sfx(S_BUY); fade_to(ending_next); } return; }
+    if (end_phase == 1 && end_t - dt < 21.2f && end_t >= 21.2f) lantern_photo("73 Sunrise on the roof");
+    if (end_phase == 0 && end_t - dt < 15.5f && end_t >= 15.5f) lantern_photo("74 The whole block, warm");
     if (end_phase == 1 && end_t > 9.0f && (int)(end_t * 60) % 150 == 0) fx_smoke(0.62f, 0.95f, -0.52f);
     if (end_phase == 0) { static int lit_n; int n = (int)((end_t - 6.6f) / 1.5f); if (end_t < 1) lit_n = 0; if (n > lit_n && n <= 5) { lit_n = n; sfx(S_LANTERN); } }
     if (end_t > END_LEN[end_phase] || (in.pressed & B_START)) fade_to(ending_next);
@@ -1018,6 +1027,16 @@ static void title_draw(void) {
     if (UG_DEV) ui_text_s(8, 6, "dev build: SELECT = developer menu", C_GREY, 1);
 }
 
+static void replay_start(int id) {                                          /* play one scene for the launcher, then quit back to it */
+    ug_replay = id; dl = 0; npending = 0;
+    if (id == SC_INTRO) { state = G_INTRO; intro_i = 0; }
+    else if (id == SC_WINDOW) { enter_flat(); dl = 0; npending = 0; tf.x = 6.2f; tf.z = 1.3f; window_scene_start(); }
+    else if (id == SC_CHISPA) { enter_flat(); dl = 0; npending = 0; tf.x = chw.x - 1.0f; tf.z = chw.z - 0.4f; chispa_scene_start(); }
+    else if (id >= SC_DRAIN && id <= SC_DIVE) game_dev_go(22 + id - SC_DRAIN);
+    else if (id == SC_REUNION) { state = G_RUN; run_start(18); run_dev_reunion(); }
+    else if (id >= SC_MOMO && id <= SC_CHAIRMAN) { state = G_RUN; run_dev_boss_intro(id - SC_MOMO); }
+    else ending_start(id - SC_HEAT, 1);
+}
 void game_init(void) {
     state = G_TITLE; music(MUS_FLAT);
 #ifndef __PSP__
@@ -1032,6 +1051,11 @@ void game_init(void) {
     else if (s && !strcmp(s, "shelf")) { enter_flat(); state = G_SHELF; card_open = 0; }
     else if (s && !strncmp(s, "run", 3)) { state = G_RUN; run_start(atoi(s + 3)); }
     else if (s && !strcmp(s, "momo")) { state = G_RUN; run_start(4); }
+    else if (s && !strcmp(s, "momointro")) { state = G_RUN; run_dev_boss_intro(0); }
+    else if (s && !strcmp(s, "foremanintro")) { state = G_RUN; run_dev_boss_intro(1); }
+    else if (s && !strcmp(s, "chiefintro")) { state = G_RUN; run_dev_boss_intro(2); }
+    else if (s && !strcmp(s, "atamanintro")) { state = G_RUN; run_dev_boss_intro(3); }
+    else if (s && !strcmp(s, "chairintro")) { state = G_RUN; run_dev_boss_intro(4); }
     else if (s && !strcmp(s, "foreman")) { state = G_RUN; run_start(8); }
     else if (s && !strcmp(s, "slide")) { state = G_RUN; run_start(4); run_dev_slide(1); }
     else if (s && !strcmp(s, "ride")) { state = G_RUN; run_start(8); run_dev_slide(2); }
@@ -1042,6 +1066,8 @@ void game_init(void) {
     else if (s && !strcmp(s, "dive")) { state = G_RUN; run_start(16); run_dev_slide(4); }
     else if (s && !strncmp(s, "ending", 6)) ending_start(atoi(s + 6), 1);
 #endif
+    lantern_sync();
+    int rq = lantern_play_request(); if (rq >= 0) replay_start(rq);        /* the launcher's Cutscenes page asked for one */
 }
 #ifndef __PSP__
 static int view_pose;                                                       /* desktop only: UG_VIEW=momo shows one model on a turntable (L/R turn, □ pose) */
@@ -1057,6 +1083,7 @@ static void view_frame(const char *what) {
 }
 #endif
 void game_frame(float dt) {
+    if (ug_replay >= 0 && (in.pressed & B_START)) plat_quit();             /* replaying for the launcher: START goes straight back */
 #ifndef __PSP__
     { const char *v = getenv("UG_VIEW"); if (v) { view_frame(v); return; } }
 #endif
@@ -1068,7 +1095,7 @@ void game_frame(float dt) {
     else switch (state) {
         case G_DEV: if (!dev_update(dt)) { if (state == G_DEV) state = dev_back; } break;
         case G_TITLE: if (in.pressed & (B_CIRCLE | B_START)) { sfx(S_BUY); if (sv.intro_seen) fade_to(enter_flat); else { state = G_INTRO; intro_i = 0; } } break;
-        case G_INTRO: if (in.pressed & (B_CIRCLE | B_CROSS)) { sfx(S_UI); if (++intro_i >= 4) { intro_i = 3; sv.intro_seen = 1; save_write(); fade_to(enter_flat); } } break;
+        case G_INTRO: if (in.pressed & (B_CIRCLE | B_CROSS)) { sfx(S_UI); if (++intro_i >= 4) { if (ug_replay >= 0) plat_quit(); intro_i = 3; sv.intro_seen = 1; save_write(); lantern_scene(SC_INTRO); fade_to(enter_flat); } } break;
         case G_FLAT: flat_update(dt); break;
         case G_SHOP: shop_update(); break;
         case G_SHELF: shelf_update(); break;

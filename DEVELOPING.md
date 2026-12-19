@@ -182,7 +182,7 @@ git init && git add -A && git commit -m "Lantern Market v1"
 ## When something goes wrong on the PSP
 
 - **Black screen, crash, or the PSP keeps restarting into a black screen:** usually a missing file. Check
-  `PSP/LANTERN/font.ttf` exists; without the font the program quits at once, and in launcher mode ARK starts it
+  `PSP/LANTERN/font.bin` exists; without the font the program quits at once, and in launcher mode ARK starts it
   again. Hold START while switching on to break out. Run the same build in PPSSPP and look at its log (Settings → Tools → Developer tools
   → Log console) for the error.
 - **A photo doesn't show:** files over 1.5 MB are skipped so the PSP doesn't run out of memory. Use

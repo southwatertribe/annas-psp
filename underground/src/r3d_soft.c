@@ -28,12 +28,14 @@ static void mul(float *o, const float *a, const float *b) {
     }
     memcpy(o, r, sizeof r);
 }
+float r_roll;
 void r_camera(float fov, const float eye[3], const float at[3]) {
     float f[3] = { at[0] - eye[0], at[1] - eye[1], at[2] - eye[2] };
     float l = sqrtf(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]); f[0] /= l; f[1] /= l; f[2] /= l;
     float s[3] = { -f[2], 0, f[0] };                       /* f x up(0,1,0) */
     l = sqrtf(s[0] * s[0] + s[2] * s[2]); s[0] /= l; s[2] /= l;
     float u[3] = { s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0] };
+    if (r_roll != 0) { float c = cosf(r_roll), sn = sinf(r_roll); for (int i = 0; i < 3; i++) { float a = s[i], b = u[i]; s[i] = a * c + b * sn; u[i] = b * c - a * sn; } }
     float V[16] = { s[0], u[0], -f[0], 0,  s[1], u[1], -f[1], 0,  s[2], u[2], -f[2], 0,
         -(s[0] * eye[0] + s[1] * eye[1] + s[2] * eye[2]), -(u[0] * eye[0] + u[1] * eye[1] + u[2] * eye[2]),
         f[0] * eye[0] + f[1] * eye[1] + f[2] * eye[2], 1 };

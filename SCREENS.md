@@ -14,6 +14,7 @@ Everything here lives in `src/ui.c`. Coordinates are PSP pixels: the screen is *
 | `SC_LETTERS` | `draw_letters` / `update_letters` | Envelopes; dated ones stay sealed | ↑↓ move · ○ open · × home |
 | `SC_LETTER` | `draw_letter` / `update_letter` | The letter page rises; 愛 seal | ↑↓ scroll · × fold back |
 | `SC_CLOSET` | `draw_closet` / `update_closet` | Dress the dachshund | ↑↓ scarf/hat row · ←→ change · ○ wear it · × home |
+| `SC_CUTS` | `draw_cuts` / `update_cuts` | Cutscenes she has seen in Toffee Underground, "N of 12 found"; empty page says to play the game | ↑↓ move · ○ play · × home |
 | `SC_LEAVING` | `draw_center_note` | "Off to the music player" / classic menu, then the XMB after 1.2 s | × cancels (desktop) |
 | `SC_INGAME` | `draw_center_note` | Desktop only: stands in for a running game | × back |
 | back room | `draw_back` / `update_back` | **An overlay, not a screen**: drawn on top of whatever screen is open when `S.back != 0` | START anywhere opens · ↑↓ · ○ go · × or START close |
@@ -22,11 +23,11 @@ How they connect:
 
 ```
  BOOT ──► HOME ──01──► GAMES ──○──► (launch) ──► the game ──HOME──► back to GAMES (resume)
-           │  ──02──► LEAVING ──► XMB (music player lives there)
+           │  ──02──► CUTS ──○──► Toffee Underground plays the scene ──► back to CUTS (resume -2)
            │  ──03──► PHOTOS ──○──► PHOTO
            │  ──04──► LETTERS ──○──► LETTER
            │  ──05──► CLOSET
-           │  ──06──► locked: shake + "Not yet" (or her game, once unlocked)
+           │  ──06──► Toffee Underground (always open; shake + note if it isn't on the stick)
            └─ START ─► back room overlay: Classic menu → LEAVING → XMB · Sleep · About
 ```
 
@@ -86,12 +87,12 @@ For new Japanese characters, also update the font (GRAPHICS_AND_SOUND.md).
 The six lines are the `HOME[]` table near the top of `ui.c`:
 
 ```c
-{"02", "Music", "音", "", TEAL, 0, SC_LEAVING},
+{"02", "Cutscenes", "映", "", TEAL, 0, SC_CUTS},
 //  number, name, stamp, (unused), tab colour, dark text on stamp?, screen to open
 ```
 
-The special cases are in `update_home`: line 02 (`SC_LEAVING`) goes to the XMB, and the line with no name (06) is
-the locked one. Point a line at a different `SC_…` to open another screen.
+The special case is in `update_home`: line 06 launches Toffee Underground (`play_her_game`).
+The music line was replaced by Cutscenes on 2026-12-18; the music player is still on the XMB via the back room's Classic menu. Point a line at a different `SC_…` to open another screen.
 
 ### Add a 7th home line
 

@@ -157,6 +157,7 @@ void light_add(float x, float y, float z, float radius, float r, float g, float 
     if (nlights >= 8 || radius <= 0.01f) return;
     Light *l = &lights[nlights++]; l->x = x; l->y = y; l->z = z; l->inv_r2 = 1.0f / (radius * radius); l->r = r; l->g = g; l->b = b;
 }
+float d_light_k = 1;                                                        /* scales all light on what is drawn next: a boss intro darkens the room but not the boss */
 unsigned lit(float x, float y, float z, unsigned base, float face) {
     float r = amb[0], g = amb[1], b = amb[2];
     for (int i = 0; i < nlights; i++) {
@@ -165,6 +166,7 @@ unsigned lit(float x, float y, float z, unsigned base, float face) {
         if (a <= 0) continue;
         a *= a; r += l->r * a; g += l->g * a; b += l->b * a;
     }
+    face *= d_light_k;
     int ir = (int)((base & 255) * r * face), ig = (int)((base >> 8 & 255) * g * face), ib = (int)((base >> 16 & 255) * b * face);
     if (ir > 255) ir = 255; if (ig > 255) ig = 255; if (ib > 255) ib = 255;
     return (base & 0xff000000u) | (ib << 16) | (ig << 8) | ir;
@@ -215,6 +217,7 @@ void d_cam_set(float fov, const float eye[3], const float at[3]) {
     f[0] /= l; f[1] /= l; f[2] /= l;
     float s[3] = { -f[2], 0, f[0] }; l = sqrtf(s[0] * s[0] + s[2] * s[2]); s[0] /= l; s[2] /= l;
     cam_u[0] = s[1] * f[2] - s[2] * f[1]; cam_u[1] = s[2] * f[0] - s[0] * f[2]; cam_u[2] = s[0] * f[1] - s[1] * f[0];
+    if (r_roll != 0) { float c = cosf(r_roll), sn = sinf(r_roll); for (int i = 0; i < 3; i++) { float a = s[i], b = cam_u[i]; s[i] = a * c + b * sn; cam_u[i] = b * c - a * sn; } }   /* a tilted camera (r3d.h) */
     memcpy(cam_e, eye, sizeof cam_e); memcpy(cam_r, s, sizeof s); memcpy(cam_f, f, sizeof f);
     cam_t = 1.0f / tanf(fov * 3.14159265f / 360.0f);
     d_flush(); r_camera(fov, eye, at);
@@ -376,7 +379,8 @@ void m_momo(float x, float y, float z, float yaw, float t, int pose, int flash) 
     /* Momo is a Maine Coon: long heavy body, a big white ruff, tall tufted ears, a square muzzle, a huge plumed tail.
        Black and grey with silver flecks, white chin, chest and belly, green eyes. */
     unsigned blk = RGB(34,33,38), gry = RGB(84,84,92), gry_l = RGB(128,128,136), fleck = RGB(170,170,178), w = RGB(236,232,224), pink = RGB(196,120,128);
-    float sw = sinf(t * 6) * 0.1f, rear = pose == 1 ? 0.35f : 0, k = pose == 3 ? 2.0f + t * 0.9f : 2.0f, r3 = rear * 0.3f, r6 = rear * 0.6f;
+    int hiss = pose == 4;                                                   /* the boss intro: jaw wide, fangs, ears flat, hackles and tail up */
+    float sw = hiss ? 0 : sinf(t * 6) * 0.1f, rear = pose == 1 ? 0.35f : 0, k = pose == 3 ? 2.0f + t * 0.9f : 2.0f, r3 = rear * 0.3f, r6 = rear * 0.6f;
     float tw = sinf(t * 2.2f) * 0.18f;                                       /* the tail sweeps slowly */
     d_tex(-1); d_blend(0); d_pivot(x, y, z, yaw, k); pv_flash = flash;
     d_box(-0.05f, 0.56f + r3, 0, 1.40f, 0.70f, 0.86f, gry);                /* long body */
@@ -393,14 +397,24 @@ void m_momo(float x, float y, float z, float yaw, float t, int pose, int flash) 
     d_box(0.80f, 1.00f + rear, 0, 0.56f, 0.54f, 0.70f, gry);               /* head */
     d_box(0.80f, 1.25f + rear, 0, 0.36f, 0.06f, 0.50f, blk);               /* the M on the forehead */
     d_box(0.80f, 1.06f + rear, 0.37f, 0.30f, 0.30f, 0.06f, gry_l); d_box(0.80f, 1.06f + rear, -0.37f, 0.30f, 0.30f, 0.06f, gry_l);   /* cheek fluff */
-    d_box(1.12f, 0.88f + rear, 0, 0.16f, 0.26f, 0.42f, w);                 /* square white muzzle and chin */
-    d_box(1.06f, 0.73f + rear, 0, 0.18f, 0.10f, 0.30f, w);
+    if (!hiss) { d_box(1.12f, 0.88f + rear, 0, 0.16f, 0.26f, 0.42f, w);    /* square white muzzle and chin */
+        d_box(1.06f, 0.73f + rear, 0, 0.18f, 0.10f, 0.30f, w); }
+    if (hiss) {
+        d_box(1.12f, 0.94f, 0, 0.16f, 0.14f, 0.44f, w);                    /* top lip pulled back */
+        d_box_glow(1.09f, 0.70f, 0, 0.14f, 0.34f, 0.40f, RGB(112,16,28));  /* the inside of the mouth, wide open */
+        d_box(1.06f, 0.50f, 0, 0.22f, 0.08f, 0.36f, w);                    /* jaw dropped */
+        d_box_glow(1.13f, 0.57f, 0, 0.12f, 0.05f, 0.18f, RGB(222,104,118)); /* tongue */
+        for (int sd = -1; sd <= 1; sd += 2) { d_box_glow(1.185f, 0.78f, 0.14f * sd, 0.04f, 0.17f, 0.07f, RGB(252,250,242)); d_box_glow(1.165f, 0.60f, 0.12f * sd, 0.035f, 0.11f, 0.05f, RGB(252,250,242)); }   /* fangs */
+        for (int i = 0; i < 5; i++) d_box(-0.55f + i * 0.26f, 1.02f, 0, 0.12f, 0.16f + (i & 1) * 0.06f, 0.30f, blk);   /* hackles up along the spine */
+    }
     d_box(1.21f, 0.97f + rear, 0, 0.04f, 0.07f, 0.10f, pink);              /* nose */
     for (int sd = -1; sd <= 1; sd += 2) {                                   /* tall ears with lynx tufts */
+        if (hiss) { d_box(0.58f, 1.30f, 0.30f * sd, 0.26f, 0.10f, 0.22f, gry); d_box(0.46f, 1.33f, 0.36f * sd, 0.16f, 0.07f, 0.12f, gry); d_box(0.36f, 1.36f, 0.40f * sd, 0.12f, 0.04f, 0.04f, blk); }   /* ears pinned flat */
+        else {
         d_box(0.70f, 1.36f + rear, 0.22f * sd, 0.12f, 0.22f, 0.24f, gry);  /* wide at the base, narrow at the tip */
         d_box(0.70f, 1.52f + rear, 0.22f * sd, 0.10f, 0.14f, 0.13f, gry);
         d_box(0.77f, 1.40f + rear, 0.22f * sd, 0.02f, 0.18f, 0.12f, pink);
-        d_box(0.70f, 1.68f + rear, 0.22f * sd, 0.04f, 0.18f, 0.04f, blk);
+        d_box(0.70f, 1.68f + rear, 0.22f * sd, 0.04f, 0.18f, 0.04f, blk); }
         d_box_glow(1.08f, 1.08f + rear, 0.18f * sd, 0.02f, 0.12f, 0.16f, RGB(120,210,90));    /* green eyes */
         d_box_glow(1.09f, 1.08f + rear, 0.18f * sd, 0.02f, 0.12f, 0.04f, RGB(14,14,14));
         d_box(1.10f, 1.17f + rear, 0.18f * sd, 0.03f, 0.04f, 0.20f, blk);  /* scowling brows */
@@ -411,10 +425,11 @@ void m_momo(float x, float y, float z, float yaw, float t, int pose, int flash) 
     d_box(-0.50f - sw, 0.14f, 0.28f, 0.26f, 0.28f, 0.24f, gry); d_box(-0.50f + sw, 0.14f, -0.28f, 0.26f, 0.28f, 0.24f, gry);
     d_box(0.56f + sw, 0.04f + rear, 0.28f, 0.30f, 0.08f, 0.24f, w); d_box(0.56f - sw, 0.04f + rear * 1.6f, -0.28f, 0.30f, 0.08f, 0.24f, w);   /* big white snowshoe paws */
     d_box(-0.44f - sw, 0.04f, 0.28f, 0.30f, 0.08f, 0.26f, w); d_box(-0.44f + sw, 0.04f, -0.28f, 0.30f, 0.08f, 0.26f, w);
-    d_box(-0.86f, 0.86f, tw * 0.4f, 0.34f, 0.26f, 0.30f, gry);             /* the plume: thick at the root, up and over */
-    d_box(-1.08f, 1.12f, tw * 0.7f, 0.26f, 0.40f, 0.36f, gry_l);
-    d_box(-1.10f, 1.44f, tw, 0.30f, 0.30f, 0.40f, gry);
-    d_box(-1.02f, 1.62f, tw * 1.2f, 0.24f, 0.18f, 0.30f, blk);
+    float pf = hiss ? 1.5f : 1.0f;                                          /* bottle-brush tail */
+    d_box(-0.86f, 0.86f, tw * 0.4f, 0.34f, 0.26f * pf, 0.30f * pf, gry);   /* the plume: thick at the root, up and over */
+    d_box(-1.08f, 1.12f, tw * 0.7f, 0.26f * pf, 0.40f, 0.36f * pf, gry_l);
+    d_box(-1.10f, 1.44f, tw, 0.30f * pf, 0.30f, 0.40f * pf, gry);
+    d_box(-1.02f, 1.62f + (hiss ? 0.1f : 0), tw * 1.2f, 0.24f * pf, 0.18f * pf, 0.30f * pf, blk);
     for (int i = 0; i < 3; i++) d_box(-1.08f, 1.0f + i * 0.2f, tw * (0.6f + i * 0.2f), 0.32f, 0.05f, 0.42f, blk);   /* rings on the tail */
     pv_flash = 0;
 }
@@ -644,13 +659,16 @@ void m_chispa_sit(float x, float y, float z, float yaw, float turn, float lean, 
     d_box(-0.44f, 0.05f, sinf(wag) * 0.12f, 0.26f, 0.04f, 0.04f, c);     /* tail, sweeping */
     float cy = cosf(yaw), sy = sinf(yaw), bx = 0.12f, hy = 0.8f;          /* the head on its own pivot, so it can turn */
     d_pivot(x + (bx * cy) * k, y, z + (bx * sy) * k, yaw + turn, k);
-    float hx = 0.06f + lean;
+    float hx = 0.06f + lean; int cry = flags & 4;                           /* crying: head hung, ears down, eyes shut */
+    if (cry) hy -= 0.1f;
     d_box(hx, hy, 0, 0.26f, 0.24f, 0.24f, c);
     d_box(hx + 0.17f, hy - 0.05f + ((flags & 2) ? 0.02f : 0), 0, 0.14f, 0.10f, 0.12f, RGB(92,86,92));
     if (flags & 2) { d_box(hx + 0.16f, hy - 0.13f, 0, 0.12f, 0.04f, 0.10f, RGB(80,74,80)); d_box_glow(hx + 0.16f, hy - 0.1f, 0, 0.1f, 0.03f, 0.08f, RGB(120,30,40)); }
     d_box(hx + 0.25f, hy - 0.03f, 0, 0.04f, 0.05f, 0.06f, RGB(25,18,16));
-    d_box(hx - 0.04f, hy + 0.2f, 0.1f, 0.05f, 0.26f, 0.11f, ear); d_box(hx - 0.04f, hy + 0.2f, -0.1f, 0.05f, 0.26f, 0.11f, ear);
-    d_box_glow(hx + 0.1f, hy + 0.05f, 0.09f, 0.04f, 0.04f, 0.02f, RGB(20,14,12)); d_box_glow(hx + 0.1f, hy + 0.05f, -0.09f, 0.04f, 0.04f, 0.02f, RGB(20,14,12));
+    if (cry) { d_box(hx - 0.06f, hy + 0.06f, 0.19f, 0.07f, 0.10f, 0.22f, ear); d_box(hx - 0.06f, hy + 0.06f, -0.19f, 0.07f, 0.10f, 0.22f, ear);
+        d_box_glow(hx + 0.132f, hy + 0.04f, 0.08f, 0.01f, 0.015f, 0.07f, RGB(20,14,12)); d_box_glow(hx + 0.132f, hy + 0.04f, -0.08f, 0.01f, 0.015f, 0.07f, RGB(20,14,12)); }
+    else { d_box(hx - 0.04f, hy + 0.2f, 0.1f, 0.05f, 0.26f, 0.11f, ear); d_box(hx - 0.04f, hy + 0.2f, -0.1f, 0.05f, 0.26f, 0.11f, ear);
+    d_box_glow(hx + 0.1f, hy + 0.05f, 0.09f, 0.04f, 0.04f, 0.02f, RGB(20,14,12)); d_box_glow(hx + 0.1f, hy + 0.05f, -0.09f, 0.04f, 0.04f, 0.02f, RGB(20,14,12)); }
     if (flags & 1) { d_box(hx + 0.31f, hy - 0.09f, 0.04f, 0.2f, 0.035f, 0.035f, C_WASHI); d_box(hx + 0.22f, hy - 0.09f, 0.04f, 0.04f, 0.04f, 0.04f, RGB(214,190,150));
         if (ember > 0) { int e = 120 + (int)(ember * 135); d_box_glow(hx + 0.42f, hy - 0.09f, 0.04f, 0.04f, 0.045f, 0.045f, RGB(255, e > 255 ? 255 : e / 2 + 40, 30)); } }
 }
@@ -788,6 +806,16 @@ void ui_rect(float x, float y, float w, float h, unsigned c) {
     d_tex(-1); need(6);
     vput(x, y, 0, 0, 0, c); vput(x + w, y, 0, 0, 0, c); vput(x + w, y + h, 0, 0, 0, c);
     vput(x, y, 0, 0, 0, c); vput(x + w, y + h, 0, 0, 0, c); vput(x, y + h, 0, 0, 0, c);
+}
+void ui_quad(const float p[4][2], unsigned c) {                             /* any four corners, in order round the edge */
+    d_tex(-1); need(6);
+    vput(p[0][0], p[0][1], 0, 0, 0, c); vput(p[1][0], p[1][1], 0, 0, 0, c); vput(p[2][0], p[2][1], 0, 0, 0, c);
+    vput(p[0][0], p[0][1], 0, 0, 0, c); vput(p[2][0], p[2][1], 0, 0, 0, c); vput(p[3][0], p[3][1], 0, 0, 0, c);
+}
+void ui_slash(float x0, float y0, float x1, float y1, float w, unsigned c) {   /* a claw mark: a stroke w wide in the middle, tapering to a point at both ends */
+    float dx = x1 - x0, dy = y1 - y0, l = sqrtf(dx * dx + dy * dy); if (l < 0.01f) return;
+    float nx = -dy / l * w * 0.5f, ny = dx / l * w * 0.5f, mx = (x0 + x1) * 0.5f, my = (y0 + y1) * 0.5f;
+    float p[4][2] = { { x0, y0 }, { mx + nx, my + ny }, { x1, y1 }, { mx - nx, my - ny } }; ui_quad(p, c);
 }
 void ui_frame(float x, float y, float w, float h, unsigned fill, unsigned border) { ui_rect(x, y, w, h, border); ui_rect(x + 1, y + 1, w - 2, h - 2, fill); }
 void ui_image(int tex, float x, float y, float w, float h, unsigned c) {
