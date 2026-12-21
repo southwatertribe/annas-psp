@@ -1,0 +1,29 @@
+2011-01-01 14:14 main 5979 ms | sdl 28 font 39 sound 423 data 368 ui 0 first frame 1 | total in launcher 859 ms | slowest frame in the next 8 s: 47 ms at +3354 ms
+2011-01-01 14:15 main 5978 ms | sdl 29 font 39 sound 420 data 365 ui 0 first frame 1 | total in launcher 854 ms | slowest frame in the next 8 s: 48 ms at +3361 ms
+underground main 2600 ms | ready 2791 ms later
+2011-01-01 14:29 main 3252 ms | sdl 20 font 48 sound 48 data 369 ui 0 first frame 1 | total in launcher 486 ms | slowest frame in the next 8 s: 381 ms at +381 ms
+underground main 5983 ms | ready 3531 ms later
+2011-01-01 15:15 main 3251 ms | sdl 20 font 48 sound 48 data 371 ui 0 first frame 0 | total in launcher 487 ms | slowest frame in the next 8 s: 382 ms at +382 ms
+underground main 2618 ms | ready 3492 ms later
+2011-01-01 15:17 main 3251 ms | sdl 20 font 48 sound 48 data 369 ui 0 first frame 2 | total in launcher 487 ms | slowest frame in the next 8 s: 382 ms at +381 ms
+2011-01-01 15:17 main 3252 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 0 | total in launcher 486 ms | slowest frame in the next 8 s: 381 ms at +381 ms
+underground main 5998 ms | ready 3459 ms later
+2011-01-01 15:44 main 3252 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 1 | total in launcher 487 ms | slowest frame in the next 8 s: 381 ms at +381 ms
+underground main 5999 ms | ready 3510 ms later
+underground main 2618 ms | ready 3459 ms later
+2011-01-02 11:17 main 3252 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 1 | total in launcher 487 ms | slowest frame in the next 8 s: 381 ms at +381 ms
+2011-01-02 12:40 main 3252 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 0 | total in launcher 486 ms | slowest frame in the next 8 s: 382 ms at +382 ms
+underground main 2617 ms | ready 3460 ms later
+2011-01-02 12:47 main 3251 ms | sdl 21 font 47 sound 48 data 370 ui 0 first frame 1 | total in launcher 487 ms | slowest frame in the next 8 s: 382 ms at +382 ms
+underground main 2902 ms | ready 3624 ms later
+2011-01-04 09:19 main 3252 ms | sdl 20 font 48 sound 47 data 371 ui 0 first frame 0 | total in launcher 486 ms | slowest frame in the next 8 s: 382 ms at +382 ms
+underground main 2618 ms | ready 3487 ms later
+2011-01-04 09:20 main 3268 ms | sdl 21 font 48 sound 48 data 402 ui 0 first frame 18 | total in launcher 537 ms | slowest frame in the next 8 s: 380 ms at +380 ms
+underground main 2616 ms | ready 3463 ms later
+2011-01-04 09:26 main 3252 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 1 | total in launcher 487 ms | slowest frame in the next 8 s: 381 ms at +381 ms
+2011-01-04 09:27 main 3252 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 1 | total in launcher 487 ms | slowest frame in the next 8 s: 382 ms at +382 ms
+underground main 2618 ms | ready 3462 ms later
+2011-01-04 11:55 main 3253 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 1 | total in launcher 487 ms | slowest frame in the next 8 s: 381 ms at +381 ms
+underground main 2634 ms | ready 3463 ms later
+2011-01-04 12:10 main 3251 ms | sdl 20 font 48 sound 48 data 371 ui 0 first frame 0 | total in launcher 487 ms | slowest frame in the next 8 s: 382 ms at +382 ms
+2011-01-04 12:22 main 3518 ms | sdl 20 font 48 sound 48 data 370 ui 0 first frame 1 | total in launcher 487 ms | slowest frame in the next 8 s: 381 ms at +381 ms

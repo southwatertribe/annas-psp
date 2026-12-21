@@ -1,8 +1,8 @@
 #!/bin/bash
-# Switch whether the PSP boots into Lantern Market, while its memory stick is plugged into this Mac.
+# Switch whether the PSP boots into Anna's Menu, while its memory stick is plugged into this Mac.
 #
 #   tools/boot-mode.sh status     what the stick is set to now
-#   tools/boot-mode.sh on         boot into Lantern (keeps ARK's own menu as VBOOT_ARKMENU.PBP)
+#   tools/boot-mode.sh on         boot into Anna's Menu (keeps ARK's own menu as VBOOT_ARKMENU.PBP)
 #   tools/boot-mode.sh off        boot into the normal XMB and put ARK's own menu back
 #   tools/boot-mode.sh update     copy the latest build (dist/) onto the stick, without changing the boot mode
 #
@@ -93,7 +93,7 @@ LANTERN="$STICK/PSP/LANTERN"
 
 # ---------- helpers ----------
 is_lantern() {  # is this PBP our launcher? (its PARAM.SFO title, near the start of the file)
-  [ -f "$1" ] && head -c 8192 "$1" | LC_ALL=C grep -a -q "Lantern Market"
+  [ -f "$1" ] && head -c 8192 "$1" | LC_ALL=C grep -a -q -e "Anna's Menu" -e "Lantern Market"
 }
 
 launcher_setting() {  # prints on / off / missing
@@ -120,7 +120,7 @@ set_launcher() {  # rewrite (or add) the "always, launcher, X" line, keeping eve
 
 need_build() {
   [ -f "$DIST_VBOOT" ] || fail "No build found at dist/VBOOT.PBP. Run: make && tools/package.sh"
-  is_lantern "$DIST_VBOOT" || fail "dist/VBOOT.PBP doesn't look like Lantern Market. Rebuild with: make && tools/package.sh"
+  is_lantern "$DIST_VBOOT" || fail "dist/VBOOT.PBP doesn't look like Anna's Menu. Rebuild with: make && tools/package.sh"
   [ -f "$DIST_LANTERN/font.bin" ] || fail "dist/stick is incomplete. Run: tools/package.sh"
 }
 
@@ -143,18 +143,18 @@ finish() {
 status() {
   s=$(launcher_setting)
   say "Stick:            $STICK"
-  if [ "$s" = on ] && is_lantern "$VBOOT"; then say "Boot mode:        LANTERN (the PSP starts into Lantern Market)"
-  elif [ "$s" = on ]; then say "Boot mode:        ARK's own menu (launcher is on, but VBOOT.PBP isn't Lantern)"
+  if [ "$s" = on ] && is_lantern "$VBOOT"; then say "Boot mode:        LANTERN (the PSP starts into Anna's Menu)"
+  elif [ "$s" = on ]; then say "Boot mode:        ARK's own menu (launcher is on, but VBOOT.PBP isn't Anna's Menu)"
   else say "Boot mode:        normal XMB"; fi
   say "SETTINGS.TXT:     always, launcher, $s"
   if [ ! -f "$VBOOT" ]; then say "VBOOT.PBP:        (none)"
   elif is_lantern "$VBOOT"; then
-    if [ -f "$DIST_VBOOT" ] && cmp -s "$VBOOT" "$DIST_VBOOT"; then say "VBOOT.PBP:        Lantern Market (same as your latest build)"
-    else say "VBOOT.PBP:        Lantern Market (differs from dist/VBOOT.PBP: run 'update' to copy the latest)"; fi
+    if [ -f "$DIST_VBOOT" ] && cmp -s "$VBOOT" "$DIST_VBOOT"; then say "VBOOT.PBP:        Anna's Menu (same as your latest build)"
+    else say "VBOOT.PBP:        Anna's Menu (differs from dist/VBOOT.PBP: run 'update' to copy the latest)"; fi
   else say "VBOOT.PBP:        ARK's own menu"; fi
   [ -f "$BACKUP" ] && say "Backup:           VBOOT_ARKMENU.PBP (ARK's menu) is kept" || say "Backup:           none"
   if [ -f "$LANTERN/font.bin" ]; then say "PSP/LANTERN:      font ok, $(ls "$LANTERN"/photos 2>/dev/null | grep -v '^\._' | wc -l | tr -d ' ') photos, $(ls "$LANTERN"/letters 2>/dev/null | grep -v '^\._' | wc -l | tr -d ' ') letters"
-  else say "PSP/LANTERN:      MISSING font.bin (Lantern can't start without it; 'on' and 'update' copy it)"; fi
+  else say "PSP/LANTERN:      MISSING font.bin (the menu can't start without it; 'on' and 'update' copy it)"; fi
 }
 
 trap 'printf "Error: something failed while writing to the stick (see above).\nIf the PSP left USB mode or the stick was unplugged, reconnect it and run the same command again.\n" >&2' ERR
@@ -175,7 +175,7 @@ case "$cmd" in
     cp "$DIST_VBOOT" "$VBOOT"
     copy_support_files
     set_launcher on
-    say "Done: the PSP will boot into Lantern Market."
+    say "Done: the PSP will boot into Anna's Menu."
     say "(If anything goes wrong, hold START while switching on to get the normal XMB.)"
     finish ;;
 
@@ -184,9 +184,9 @@ case "$cmd" in
     if is_lantern "$VBOOT" && [ -f "$BACKUP" ]; then
       mv "$BACKUP" "$VBOOT"; say "Put ARK's own menu back as VBOOT.PBP."
     elif is_lantern "$VBOOT"; then
-      say "Note: there's no backup of ARK's own menu, so Lantern stays as VBOOT.PBP (it just won't start at boot)."
+      say "Note: there's no backup of ARK's own menu, so Anna's Menu stays as VBOOT.PBP (it just won't start at boot)."
     fi
-    say "Done: the PSP will boot into the normal XMB. Lantern is still available from Game → Memory Stick if installed there."
+    say "Done: the PSP will boot into the normal XMB. Anna's Menu is still available from Game → Memory Stick if installed there."
     finish ;;
 
   update)
@@ -195,7 +195,7 @@ case "$cmd" in
     if is_lantern "$VBOOT"; then cp "$DIST_VBOOT" "$VBOOT"; say "Updated VBOOT.PBP (boot launcher)."; fi
     if [ -d "$STICK/PSP/GAME/LANTERN" ]; then cp "$DIST_VBOOT" "$STICK/PSP/GAME/LANTERN/EBOOT.PBP"; say "Updated PSP/GAME/LANTERN (the app copy)."; fi
     if ! is_lantern "$VBOOT" && [ ! -d "$STICK/PSP/GAME/LANTERN" ]; then
-      say "Note: Lantern isn't on this stick yet (not the boot launcher, no PSP/GAME/LANTERN). Use 'on' (or tools/deploy.sh --on) to install it."
+      say "Note: Anna's Menu isn't on this stick yet (not the boot launcher, no PSP/GAME/LANTERN). Use 'on' (or tools/deploy.sh --on) to install it."
     fi
     say "Updated font and sounds. Her config, save, photos and letters were not touched."
     finish ;;

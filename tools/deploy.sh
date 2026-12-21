@@ -1,10 +1,10 @@
 #!/bin/bash
-# Build Lantern Market and put it on the PSP's memory stick in one go.
+# Build Anna's Menu and put it on the PSP's memory stick in one go.
 #
 #   tools/deploy.sh             build, package, copy onto "NO NAME", eject
 #
 # Options:
-#   --on           also make Lantern the boot launcher (first install, or after 'boot-mode.sh off')
+#   --on           also make Anna's Menu the boot launcher (first install, or after 'boot-mode.sh off')
 #   --wait [SEC]   if the stick isn't connected, wait for it (default: wait 120s when run in a terminal)
 #   --no-wait      don't wait: stop straight away if the stick isn't connected
 #   --no-eject     leave the stick mounted afterwards
@@ -66,7 +66,7 @@ tools/boot-mode.sh "${args[@]}"
 rc=$?
 set -e
 if [ $rc -eq 0 ]; then
-  printf '\nDeployed %s (%s KB). On the PSP: leave USB mode, then restart it (or open Lantern from Game > Memory Stick).\n' \
+  printf '\nDeployed %s (%s KB). On the PSP: leave USB mode, then restart it (or open Anna'\''s Menu from Game > Memory Stick).\n' \
     "$(date '+%H:%M')" "$(( $(wc -c < dist/VBOOT.PBP) / 1024 ))"
 elif [ $rc -eq 3 ]; then
   printf '\nThe build is ready in dist/. Connect the stick and run: tools/deploy.sh --no-build\n' >&2

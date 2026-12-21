@@ -29,9 +29,21 @@ static void dialog_update(float dt) {
         else { sfx(S_UI); dchars = 0; if (++di >= dn) { void (*f)(void) = ddone; dl = 0; ddone = 0; if (state == G_RUN) run_music(); if (f) f(); } }
     }
 }
+/* before a neighbour talks about a lost thing, a line saying what Toffee just gave them (who = HAND_WHO + the thing's id: dialog_draw shows its picture) */
+#define HAND_WHO 100
+static const char *const hand_name[LOST_COUNT] = { "the whistle", "the old photograph", "the champion ribbon", "the stud book", "the lighter", "the thermos", "the boiler logbook",
+    "the reading glasses", "the lottery ticket", "the green card", "the notary stamp", "the lucky pen", "the broken heel", "the postcard", "the friendship bracelet", "the left earbud",
+    "the skate guards", "the silver medal", "the lucky scrunchie", "the Chapmans", "the rubber duck", "the Elorea perfume", "the Miyagi record" };
 static void dialog_draw(void) {
     const Line *l = &dl[di]; float x = 12, y = 186, w = SCR_W - 24, h = 78, tx = x + 12;
     ui_frame(x, y, w, h, C_WASHI, C_SUMI);
+    if (l->who >= HAND_WHO) {                                               /* "Handed the whistle to Lupe.": the thing's picture, the thing's name in tomato */
+        int i = l->who - HAND_WHO; ui_frame(x + 8, y + 7, 66, 66, C_WASHI, C_SUMI); ui_thing_art(i, x + 9, y + 8, 64);
+        ui_rect(x + 82, y - 10, ui_text_w("Handed over") + 16, 20, C_SUMI); ui_text(x + 90, y - 8, "Handed over", C_WASHI);
+        const char *nm = hand_name[i], *to = l->text + 7 + strlen(nm); float cx = ui_text(x + 84, y + 12, "Handed ", C_SUMI);
+        cx = ui_text(cx, y + 12, nm, C_TOMATO); ui_text(cx, y + 12, to, C_SUMI);
+        if ((int)(g_time * 3) & 1) ui_text(x + w - 22, y + h - 20, "○", C_TOMATO);
+        return; }
     if (l->who) {
         int tex = l->who == 1 ? T_LUPE : l->who == 3 ? T_GREG : l->who == 4 ? T_FOREMAN : l->who == 5 ? T_MERC : l->who == 6 ? T_CHIEF : l->who == 7 ? T_SAMMY : l->who == 8 ? T_ATAMAN : l->who == 9 ? T_ANNA : l->who == 10 ? T_CHAIR : T_MOMO;
         ui_frame(x + 8, y + 7, 66, 66, C_SUMI, C_SUMI); ui_image(tex, x + 9, y + 8, 64, 64, 0xffffffffu);
@@ -47,7 +59,7 @@ static void dialog_draw(void) {
 /* ---------------- the flat ---------------- */
 static struct { float x, z, yaw, walk, idle, sc, puff, x0, z0; int stamp_new, next_ring; } tf = { 4.5f, 4.2f };
 static float stamp_t, flat_t; static const char *prompt;
-static struct { const Line *l; int n; } pending[8]; static int npending;
+static struct { const Line *l; int n; } pending[24]; static int npending;
 static const Line L_WHISTLE[] = { {1, "My whistle. Where did you— never mind. Good girl."}, {0, "Lupe hands over ten cigarettes."} };
 static const Line L_PHOTO[] = { {0, "Lupe looks at the photograph for a long second. She drags on her cigarette."}, {1, "…Bitch."}, {0, "She pockets it anyway. Ten cigarettes for the trouble."} };
 static const Line L_RIBBON[] = { {1, "Best in Show, Guadalajara, '79. I thought the rats ate it."}, {0, "Lupe hands over ten cigarettes."} };
@@ -100,7 +112,7 @@ static const Line L_AFTER_CHAIR[] = { {0, "The flat is warm. The radiator ticks 
     {0, "The whole block is warm. At the hole, the night shift is open now: every guardian back at his post, for anyone who wants to do it again, faster."} };
 static const Line L_FIRST_VISIT[] = { {1, "You made it back."}, {1, "Bring me cigarettes and I'll teach you to fight. Bring me my things and I'll owe you."} };
 static void next_pending(void) { if (npending > 0) { npending--; const Line *l = pending[0].l; int n = pending[0].n; memmove(pending, pending + 1, sizeof pending[0] * npending); dialog(l, n, next_pending); } else save_write(); }
-static void queue(const Line *l, int n) { if (npending < 8) { pending[npending].l = l; pending[npending].n = n; npending++; } }
+static void queue(const Line *l, int n) { if (npending < 24) { pending[npending].l = l; pending[npending].n = n; npending++; } }
 static int lupe_visited, greg_visited, merc_visited, sammy_visited, shop_who, dig_from = 1;
 #define SAMMY_MOVES (UP_ICEDASH | UP_SPIN | UP_JUMP | UP_KICK)
 #define ANNA_X 11.0f
@@ -133,6 +145,12 @@ static const Line L_WAY_GREG[] = { {3, "That brick arch past the Foreman? My own
 static const Line L_WAY_MERC[] = { {5, "The turnstiles past the Chief want a dog permit. I can file one for you. Thirty-five."} };
 static const Line L_WAY_SAMMY[] = { {7, "The Ataman's hole goes deeper than you can step. Train the jump with me. Forty-five."} };
 static int way_told[LAYER_COUNT];                                          /* the neighbour says it once per sitting; the ! over their head stays */
+static Line hand_line[LOST_COUNT]; static char hand_text[LOST_COUNT][72];
+static const char *owner_short(int layer) { return layer == LAYER_GARDEN ? "Anna" : layer == LAYER_ICE ? "Sammy" : layer == LAYER_METRO ? "Mercedes" : layer == LAYER_PIPES ? "Greg" : "Lupe"; }
+static void hand_over(int i) {
+    snprintf(hand_text[i], sizeof hand_text[i], "Handed %s to %s.", hand_name[i], owner_short(things[i].layer));
+    hand_line[i].who = HAND_WHO + i; hand_line[i].text = hand_text[i]; queue(&hand_line[i], 1);
+}
 static void enter_flat(void) {
     static const Line *ret[LOST_COUNT] = { L_WHISTLE, L_PHOTO, L_RIBBON, L_STUD, L_LIGHTER, L_THERMOS, L_LOGBOOK, L_GLASSES, L_TICKET, L_GREENCARD, L_NOTARY, L_PEN, L_HEEL, L_POSTCARD, L_BRACELET, L_EARBUD, L_GUARDS, L_MEDAL, L_SCRUNCHIE, L_CHAPMAN, L_DUCK, L_ELOREA, L_MIYAGI };
     static const int retn[LOST_COUNT] = { 2, 3, 2, 3, 3, 3, 4, 4, 4, 6, 3, 3, 3, 3, 4, 3, 3, 4, 3, 5, 4, 4, 4 };
@@ -144,11 +162,11 @@ static void enter_flat(void) {
     if (ANNA_HOME && !sv.anna_thanks) { queue(L_AFTER_CHAIR, N_LINES(L_AFTER_CHAIR)); sv.anna_thanks = 1; }
     for (int i = 0; i < LOST_COUNT; i++) {                                  /* hand back what she found, once its owner has moved into the flat */
         int owner_here = things[i].layer == LAYER_GARDEN ? ANNA_HOME : things[i].layer == LAYER_ICE ? sv.sammy > 0 : things[i].layer == LAYER_METRO ? sv.merc > 0 : things[i].layer == LAYER_PIPES ? sv.greg > 0 : sv.lupe > 0;
-        if (owner_here && (sv.lost_found & (1 << i)) && !(sv.lost_returned & (1 << i)) && npending < 7) { queue(ret[i], retn[i]); sv.lost_returned |= 1 << i; sv.cigs += 10; } }
+        if (owner_here && (sv.lost_found & (1 << i)) && !(sv.lost_returned & (1 << i)) && npending < 20) { hand_over(i); queue(ret[i], retn[i]); sv.lost_returned |= 1 << i; sv.cigs += 10; } }
     if (sv.momo_dead && !sv.ribbon_given) { queue(L_AFTER_MOMO, N_LINES(L_AFTER_MOMO)); sv.ribbon_given = 1; }
     if (sv.foreman_dead && !sv.greg_thanks) { queue(L_AFTER_FOREMAN, N_LINES(L_AFTER_FOREMAN)); sv.greg_thanks = 1; }
-    if (sv.chief_dead && !sv.merc_thanks && npending < 8) { queue(L_AFTER_CHIEF, N_LINES(L_AFTER_CHIEF)); sv.merc_thanks = 1; }
-    if (sv.ataman_dead && !sv.sammy_thanks && npending < 8) { queue(L_AFTER_ATAMAN, N_LINES(L_AFTER_ATAMAN)); sv.sammy_thanks = 1; }
+    if (sv.chief_dead && !sv.merc_thanks && npending < 24) { queue(L_AFTER_CHIEF, N_LINES(L_AFTER_CHIEF)); sv.merc_thanks = 1; }
+    if (sv.ataman_dead && !sv.sammy_thanks && npending < 24) { queue(L_AFTER_ATAMAN, N_LINES(L_AFTER_ATAMAN)); sv.sammy_thanks = 1; }
     { static const Line *const wl[LAYER_COUNT] = { 0, L_WAY_GREG, L_WAY_MERC, L_WAY_SAMMY, 0 };
       for (int l = 1; l < 4; l++) if (way_blocked(l) && seller_home(way[l].who) && !way_told[l]) { queue(wl[l], 1); way_told[l] = 1; } }
     next_pending();

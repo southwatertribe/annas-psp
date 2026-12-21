@@ -102,7 +102,7 @@ int main(int argc, char **argv) {
     IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG);
     plat_init();
     int scale = plat_is_psp() ? 1 : (getenv("LANTERN_SCALE") ? atoi(getenv("LANTERN_SCALE")) : 2);
-    SDL_Window *win = SDL_CreateWindow("Lantern Market", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCR_W * scale, SCR_H * scale, 0);
+    SDL_Window *win = SDL_CreateWindow("Anna's Menu", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCR_W * scale, SCR_H * scale, 0);
     SDL_Renderer *r = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (!r) r = SDL_CreateRenderer(win, -1, 0);
     if (scale != 1) SDL_RenderSetLogicalSize(r, SCR_W, SCR_H);

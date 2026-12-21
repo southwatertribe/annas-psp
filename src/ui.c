@@ -611,7 +611,7 @@ static void draw_back(void) {
         w += text(x + 18 + w, 62, D.name, 12, TOM, a, 0);
         text(x + 18 + w, 62, ".", 12, WASHI, a, 0);
         const char *lines[6]; char buf[300];
-        int n = wrap("Winter 2026. Lantern Market, issue no.01. Everything here was drawn for you.", 8, 176, buf, sizeof buf, lines, 6);
+        int n = wrap("Winter 2026. Anna's Menu, issue no.01. Everything here was drawn for you.", 8, 176, buf, sizeof buf, lines, 6);
         for (int i = 0; i < n; i++) text(x + 18, 96 + i * 13, lines[i], 8, LINE, a, 0.6f);
         seal(x + 150 + 17, 200 + 17, 17, "灯", TOM, WASHI, t);
         text(x + 18, 272 - 8 - text_h(8), "× back", 8, LINE, 1, 0);

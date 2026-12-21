@@ -10,7 +10,7 @@ LIBS = $(filter-out -pthread,$(shell psp-pkg-config --static --libs SDL2_ttf SDL
 
 BUILD_PRX = 1
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = Lantern Market
+PSP_EBOOT_TITLE = Anna'\''s Menu
 PSP_EBOOT_ICON = data/ICON0.PNG
 
 PSPSDK = $(shell psp-config --pspsdk-path)
